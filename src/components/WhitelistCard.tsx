@@ -9,9 +9,6 @@ const NOTICES: Record<string, { text: string; ok?: boolean }> = {
   invalid: { text: "That confirmation link is not valid." },
   expired: { text: "That confirmation link has expired or was already used. Enter your email again." },
   full: { text: "The whitelist is full. Follow @hylqfi for what comes next." },
-  "x-cancelled": { text: "X sign-in was cancelled." },
-  "x-failed": { text: "X sign-in failed. Try again." },
-  "x-unavailable": { text: "X sign-in is not available yet." },
 };
 
 const LABEL: Record<Method, string> = { email: "email", wallet: "wallet", x: "X" };
@@ -36,6 +33,8 @@ export function WhitelistCard(props: {
   const [busy, setBusy] = useState<Method | null>(null);
   const [msg, setMsg] = useState<{ text: string; ok?: boolean } | null>(props.notice ? NOTICES[props.notice] ?? null : null);
   const [emailSent, setEmailSent] = useState(false);
+  const [xOpen, setXOpen] = useState(false);
+  const [xUser, setXUser] = useState("");
 
   // Drop the ?wl= notice from the address bar once shown.
   useEffect(() => {
@@ -65,6 +64,17 @@ export function WhitelistCard(props: {
     try {
       await post("/api/whitelist/email", { email });
       setEmailSent(true);
+    } catch (err) { setMsg({ text: (err as Error).message }); }
+    finally { setBusy(null); }
+  }
+
+  async function joinX(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy("x"); setMsg(null);
+    try {
+      const r = await post("/api/whitelist/x", { username: xUser });
+      setMe({ spot: r.spot, method: "x" });
+      if (r.status === "joined") setCount((c) => c + 1);
     } catch (err) { setMsg({ text: (err as Error).message }); }
     finally { setBusy(null); }
   }
@@ -101,8 +111,6 @@ export function WhitelistCard(props: {
     );
   }
 
-  const alts = [methods.wallet && "wallet", methods.x && "x"].filter(Boolean);
-
   return (
     <div className="card">
       <div className="stack">
@@ -120,23 +128,27 @@ export function WhitelistCard(props: {
           <p className="msg ok" aria-live="polite">Check your inbox. Click the link we sent to {email} to claim your spot.</p>
         ) : (
           <>
+            <button type="button" className="primary" onClick={joinWallet} disabled={busy !== null}>
+              {busy === "wallet" ? "Check your wallet…" : "Join with wallet"}
+            </button>
+            <p className="hint">Recommended. Free signature, no transaction.</p>
             {methods.email && (
               <form className="row" onSubmit={joinEmail}>
                 <label htmlFor="wl-email" className="sr">Email address</label>
                 <input id="wl-email" className="input" type="email" required autoComplete="email" placeholder="Email address"
                   value={email} onChange={(e) => setEmail(e.target.value)} />
-                <button type="submit" className="primary" disabled={busy !== null}>{busy === "email" ? "Sending…" : "Join"}</button>
+                <button type="submit" className="ghost pad" disabled={busy !== null}>{busy === "email" ? "Sending…" : "Join"}</button>
               </form>
             )}
-            {alts.length > 0 && (
-              <div className={`alts${alts.length === 1 ? " one" : ""}`}>
-                {methods.wallet && (
-                  <button type="button" className={methods.email ? "ghost" : "primary"} onClick={joinWallet} disabled={busy !== null}>
-                    {busy === "wallet" ? "Check your wallet…" : methods.email ? "Wallet" : "Join with wallet"}
-                  </button>
-                )}
-                {methods.x && <a className="ghost" href="/api/auth/x/start">Continue with X</a>}
-              </div>
+            {xOpen ? (
+              <form className="row" onSubmit={joinX}>
+                <label htmlFor="wl-x" className="sr">X username</label>
+                <input id="wl-x" className="input" required autoFocus autoComplete="off" placeholder="@username" maxLength={16}
+                  value={xUser} onChange={(e) => setXUser(e.target.value)} />
+                <button type="submit" className="ghost pad" disabled={busy !== null}>{busy === "x" ? "Joining…" : "Join"}</button>
+              </form>
+            ) : (
+              <button type="button" className="ghost" onClick={() => setXOpen(true)}>Join with X username</button>
             )}
           </>
         )}

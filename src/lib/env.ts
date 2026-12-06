@@ -17,6 +17,6 @@ export function enabledMethods() {
   return {
     email: Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM),
     wallet: true,
-    x: Boolean(process.env.X_CLIENT_ID && process.env.X_CLIENT_SECRET),
+    x: true,
   };
 }

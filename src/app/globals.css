@@ -53,6 +53,8 @@ button, input { font: inherit; }
 .ghost { min-height: 46px; border-radius: 12px; border: 1px solid rgba(255,255,255,.12); background: transparent; color: var(--text); font-size: 14px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .ghost:hover { background: rgba(255,255,255,.06); color: var(--text); }
 button:disabled { opacity: .55; cursor: wait; }
+.hint { margin: -6px 0 4px; font-size: 12px; color: var(--light); text-align: center; }
+.ghost.pad { padding: 0 20px; min-height: 48px; }
 .fine { font-size: 12px; line-height: 1.5; color: var(--subtle); text-align: center; margin: 0; }
 .msg { font-size: 13px; line-height: 1.5; text-align: center; margin: 0; }
 .msg.err { color: #FCA5A5; } .msg.ok { color: var(--light); }
