@@ -6,6 +6,7 @@ Next.js 16 app for the HYLQ coming soon page. Every whitelist entry is stored in
 
 - **Cap of 1,000** enforced in the database: every claim runs in a transaction behind a Postgres advisory lock, so concurrent joins can never pass 1,000 or share a spot number (`spot` is `UNIQUE`, `CHECK 1..1000`).
 - **No duplicates**: `UNIQUE (method, identifier)`. Joining again with the same email / wallet / X account returns the existing spot.
+- Pages: `/` landing (hero, whitelist, modules, how it works), `/app` dashboard placeholder that stays locked until the whitelist is full. `/api/chain` reads the latest Elysium block live from the public RPC (hidden if unreachable).
 - **Email**: double opt-in. The spot is only claimed when the link in the confirmation email (Resend) is clicked. Links expire after 24 h and work once. Rate limited per IP and per address.
 - **Wallet**: the wallet signs a one-time message (no transaction, no approval). The server verifies the signature with viem against a single-use nonce that expires after 10 min.
 - **X username**: the visitor types their @username and joins. There is no X login (Rizky's choice), so the handle is not proven; it is rate limited to 3 per IP per hour. The page recommends wallet.

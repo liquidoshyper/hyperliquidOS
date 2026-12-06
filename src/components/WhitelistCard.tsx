@@ -52,11 +52,6 @@ export function WhitelistCard(props: {
 
   const full = count >= cap;
 
-  useEffect(() => {
-    const h = () => { if (!busy) void joinWallet(); };
-    window.addEventListener("hylq:join-wallet", h);
-    return () => window.removeEventListener("hylq:join-wallet", h);
-  });
 
   async function joinEmail(e: React.FormEvent) {
     e.preventDefault();
