@@ -1,0 +1,23 @@
+import type { Metadata, Viewport } from "next";
+import { Manrope } from "next/font/google";
+import "./globals.css";
+
+const manrope = Manrope({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], display: "swap" });
+
+export const metadata: Metadata = {
+  metadataBase: new URL(process.env.SITE_URL || "http://localhost:3000"),
+  title: "HYLQ — The Liquidity Engine of Elysium",
+  description: "HYLQ is coming soon. Join the first 1,000.",
+  openGraph: { title: "HYLQ — Coming soon", description: "The Liquidity Engine of Elysium. Join the first 1,000.", siteName: "HYLQ", type: "website" },
+  twitter: { card: "summary_large_image", site: "@hylqfi", title: "HYLQ — Coming soon", description: "The Liquidity Engine of Elysium. Join the first 1,000." },
+};
+
+export const viewport: Viewport = { themeColor: "#000000", colorScheme: "dark" };
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" className={manrope.className}>
+      <body>{children}</body>
+    </html>
+  );
+}

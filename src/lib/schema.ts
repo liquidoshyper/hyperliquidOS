@@ -1,0 +1,35 @@
+// HYLQ whitelist schema. Idempotent: runs once per server process on first DB use.
+export const SCHEMA = `
+CREATE TABLE IF NOT EXISTS whitelist_members (
+  id          BIGSERIAL PRIMARY KEY,
+  spot        INTEGER NOT NULL UNIQUE CHECK (spot BETWEEN 1 AND 1000),
+  method      TEXT NOT NULL CHECK (method IN ('email', 'wallet', 'x')),
+  identifier  TEXT NOT NULL,          -- normalized email, lowercase 0x address, or X user id
+  display     TEXT,                   -- e.g. @handle for X
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (method, identifier)
+);
+
+CREATE TABLE IF NOT EXISTS email_confirmations (
+  token_hash  TEXT PRIMARY KEY,
+  email       TEXT NOT NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  expires_at  TIMESTAMPTZ NOT NULL,
+  used_at     TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS email_confirmations_email_idx ON email_confirmations (email, created_at);
+
+CREATE TABLE IF NOT EXISTS wallet_challenges (
+  nonce       TEXT PRIMARY KEY,
+  address     TEXT NOT NULL,
+  message     TEXT NOT NULL,
+  expires_at  TIMESTAMPTZ NOT NULL,
+  used_at     TIMESTAMPTZ
+);
+
+CREATE TABLE IF NOT EXISTS rate_limits (
+  key          TEXT PRIMARY KEY,
+  window_start TIMESTAMPTZ NOT NULL,
+  count        INTEGER NOT NULL
+);
+`;
