@@ -11,7 +11,7 @@ declare global {
 
 function client(): postgres.Sql {
   if (!globalThis.__hylqSql) {
-    const url = process.env.DATABASE_URL;
+    const url = process.env.DATABASE_URL || process.env.NETLIFY_DATABASE_URL;
     if (!url) throw new Error("DATABASE_URL is not set");
     globalThis.__hylqSql = postgres(url, { prepare: false, max: 5, idle_timeout: 20 });
   }

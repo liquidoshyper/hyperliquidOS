@@ -5,7 +5,7 @@ import { db } from "./db";
 
 export async function clientIp(): Promise<string> {
   const h = await headers();
-  return h.get("x-real-ip") || h.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  return h.get("x-nf-client-connection-ip") || h.get("x-real-ip") || h.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
 }
 
 /** Fixed-window limiter stored in Postgres. Returns true when the call is allowed. */

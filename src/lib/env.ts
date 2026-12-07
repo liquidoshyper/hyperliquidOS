@@ -3,7 +3,8 @@ import "server-only";
 export const WHITELIST_CAP = 1000;
 
 export function siteUrl(): string {
-  return (process.env.SITE_URL || "http://localhost:3000").replace(/\/$/, "");
+  // URL is set by Netlify to the site's main address.
+  return (process.env.SITE_URL || process.env.URL || "http://localhost:3000").replace(/\/$/, "");
 }
 
 export function sessionSecret(): string {
