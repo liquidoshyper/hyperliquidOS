@@ -27,3 +27,7 @@ npm install
 cp .env.example .env.local   # fill in DATABASE_URL and SESSION_SECRET
 npm run dev
 ```
+
+## Hosting
+
+Hosted on Netlify (`netlify.toml`); every push to `main` deploys. Set the environment variables under Project configuration › Environment variables, then redeploy (Deploys › Trigger deploy). `GET /api/health` reports what is configured and whether the database answers, without showing any values.
