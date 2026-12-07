@@ -1,5 +1,5 @@
 /** Abstract line illustrations for each module. Decorative only, no data. */
-const S = { fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+const S = { fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, pathLength: 1 };
 
 export function ModuleArt({ kind }: { kind: "terminal" | "manager" | "vaults" | "optimizer" | "intelligence" | "infra" }) {
   return (
@@ -13,7 +13,7 @@ export function ModuleArt({ kind }: { kind: "terminal" | "manager" | "vaults" | 
       </g>)}
       {kind === "manager" && (<g {...S}>
         <rect x="10" y="44" width="220" height="44" rx="8" className="fill-band" />
-        <path d="M10 44 H230 M10 88 H230" strokeDasharray="4 5" opacity=".6" />
+        <path d="M10 44 H230 M10 88 H230" className="nodraw" opacity=".6" />
         <path d="M10 96 C40 90 52 60 80 62 S120 84 140 70 180 40 200 52 222 66 230 60" className="stroke-l" strokeWidth="2.2" />
         <circle cx="200" cy="52" r="4.5" className="fill-p" />
       </g>)}
