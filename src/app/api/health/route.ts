@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { enabledMethods } from "@/lib/env";
+import { enabledMethods, siteUrl } from "@/lib/env";
 import { json } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +19,8 @@ export async function GET() {
   const ok = database === "ok" && sessionSecret === "ok";
   return json({
     ok, database, sessionSecret,
-    siteUrl: process.env.SITE_URL ? "set" : "not set (using host default)",
+    // The public address is not a secret; showing it confirms which domain links and redirects use.
+    siteUrl: siteUrl(),
     adminToken: process.env.ADMIN_TOKEN ? "set" : "not set",
     emailSignup: enabledMethods().email ? "on" : "off (Resend keys not set)",
   }, ok ? 200 : 503);
