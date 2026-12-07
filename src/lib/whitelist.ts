@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "./db";
 import { WHITELIST_CAP } from "./env";
+import { readMemberId } from "./session";
 
 export type Method = "email" | "wallet" | "x";
 export type ClaimResult =
@@ -42,4 +43,16 @@ export async function getMember(id: number) {
   const sql = await db();
   const rows = await sql`SELECT spot, method FROM whitelist_members WHERE id = ${id}`;
   return rows.length ? { spot: rows[0].spot as number, method: rows[0].method as Method } : null;
+}
+
+/** Count and the visitor's own entry for page rendering. Never throws: a database problem returns ok=false. */
+export async function loadWhitelist(): Promise<{ ok: boolean; count: number; me: { spot: number; method: Method } | null }> {
+  try {
+    const [count, memberId] = await Promise.all([countMembers(), readMemberId()]);
+    const me = memberId ? await getMember(memberId) : null;
+    return { ok: true, count, me };
+  } catch (e) {
+    console.error("whitelist unavailable:", e);
+    return { ok: false, count: 0, me: null };
+  }
 }

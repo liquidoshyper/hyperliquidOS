@@ -1,12 +1,11 @@
-import { countMembers, getMember } from "@/lib/whitelist";
-import { readMemberId } from "@/lib/session";
+import { loadWhitelist } from "@/lib/whitelist";
 import { WHITELIST_CAP } from "@/lib/env";
 import { json } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const [count, memberId] = await Promise.all([countMembers(), readMemberId()]);
-  const me = memberId ? await getMember(memberId) : null;
+  const { ok, count, me } = await loadWhitelist();
+  if (!ok) return json({ ok: false }, 503);
   return json({ count, cap: WHITELIST_CAP, me });
 }

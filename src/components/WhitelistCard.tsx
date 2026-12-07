@@ -24,9 +24,10 @@ async function post(path: string, body: unknown) {
 
 export function WhitelistCard(props: {
   initialCount: number; cap: number; initialMe: Me;
-  methods: { email: boolean; wallet: boolean; x: boolean }; notice: string | null;
+  methods: { email: boolean; wallet: boolean; x: boolean }; notice: string | null; available: boolean;
 }) {
   const { cap, methods } = props;
+  const [available, setAvailable] = useState(props.available);
   const [count, setCount] = useState(props.initialCount);
   const [me, setMe] = useState<Me>(props.initialMe);
   const [email, setEmail] = useState("");
@@ -45,7 +46,7 @@ export function WhitelistCard(props: {
   useEffect(() => {
     const t = setInterval(async () => {
       const r = await fetch("/api/whitelist/stats", { cache: "no-store" }).catch(() => null);
-      if (r?.ok) { const d = await r.json(); setCount(d.count); if (d.me) setMe(d.me); }
+      if (r?.ok) { const d = await r.json(); setCount(d.count); setAvailable(true); if (d.me) setMe(d.me); }
     }, 30_000);
     return () => clearInterval(t);
   }, []);
@@ -90,6 +91,17 @@ export function WhitelistCard(props: {
       const e = err as { code?: number; message?: string };
       setMsg({ text: e.code === 4001 ? "Request rejected in wallet." : e.message || "Wallet sign-in failed." });
     } finally { setBusy(null); }
+  }
+
+  if (!available) {
+    return (
+      <div className="card" role="status">
+        <div className="stack">
+          <p className="msg">The whitelist is temporarily unavailable. Please check back shortly.</p>
+          <p className="fine">Early members may be eligible for a future airdrop. Not guaranteed.</p>
+        </div>
+      </div>
+    );
   }
 
   if (me) {

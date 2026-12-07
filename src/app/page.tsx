@@ -8,8 +8,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { SiteNav } from "@/components/SiteNav";
 import { WhitelistCard } from "@/components/WhitelistCard";
 import { enabledMethods, WHITELIST_CAP } from "@/lib/env";
-import { readMemberId } from "@/lib/session";
-import { countMembers, getMember } from "@/lib/whitelist";
+import { loadWhitelist } from "@/lib/whitelist";
 
 export const dynamic = "force-dynamic";
 
@@ -31,8 +30,7 @@ const STEPS = [
 const SWATCHES = ["#00F5B8", "#7DFFE6", "#0B3D3A", "#06131A", "#F8FAFC", "#8B5CF6"];
 
 export default async function Home({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const [count, memberId, sp] = await Promise.all([countMembers(), readMemberId(), searchParams]);
-  const me = memberId ? await getMember(memberId) : null;
+  const [{ ok, count, me }, sp] = await Promise.all([loadWhitelist(), searchParams]);
   const notice = typeof sp.wl === "string" ? sp.wl : null;
 
   return (
@@ -63,7 +61,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
             <p className="body">The dashboard opens when all 1,000 spots are taken. Join with a wallet for the strongest claim to your spot.</p>
           </div>
           <div className="reveal" style={{ width: "100%", maxWidth: 420 }}>
-            <WhitelistCard initialCount={count} cap={WHITELIST_CAP} initialMe={me} methods={enabledMethods()} notice={notice} />
+            <WhitelistCard initialCount={count} cap={WHITELIST_CAP} initialMe={me} methods={enabledMethods()} notice={notice} available={ok} />
           </div>
         </div>
       </section>

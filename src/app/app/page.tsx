@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { SiteNav } from "@/components/SiteNav";
 import { WhitelistCard } from "@/components/WhitelistCard";
 import { enabledMethods, WHITELIST_CAP } from "@/lib/env";
-import { readMemberId } from "@/lib/session";
-import { countMembers, getMember } from "@/lib/whitelist";
+import { loadWhitelist } from "@/lib/whitelist";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "HYLQ App — Coming soon" };
@@ -11,8 +10,7 @@ export const metadata: Metadata = { title: "HYLQ App — Coming soon" };
 const NAV = ["Terminal", "Positions", "Optimizer", "Intelligence", "Vaults"];
 
 export default async function AppPage() {
-  const [count, memberId] = await Promise.all([countMembers(), readMemberId()]);
-  const me = memberId ? await getMember(memberId) : null;
+  const { ok, count, me } = await loadWhitelist();
   const left = Math.max(0, WHITELIST_CAP - count);
 
   return (
@@ -30,9 +28,9 @@ export default async function AppPage() {
         <main className="app-main">
           <div className="eyebrow">APP · COMING SOON</div>
           <h1 className="h2" style={{ maxWidth: 640 }}>The dashboard opens when the whitelist is full.</h1>
-          <p className="body">{left > 0 ? `${left.toLocaleString("en-US")} of ${WHITELIST_CAP.toLocaleString("en-US")} spots left.` : "The whitelist is full. The dashboard is next."}</p>
+          {ok && <p className="body">{left > 0 ? `${left.toLocaleString("en-US")} of ${WHITELIST_CAP.toLocaleString("en-US")} spots left.` : "The whitelist is full. The dashboard is next."}</p>}
           <div style={{ width: "100%", maxWidth: 420, marginTop: 12 }}>
-            <WhitelistCard initialCount={count} cap={WHITELIST_CAP} initialMe={me} methods={enabledMethods()} notice={null} />
+            <WhitelistCard initialCount={count} cap={WHITELIST_CAP} initialMe={me} methods={enabledMethods()} notice={null} available={ok} />
           </div>
         </main>
       </div>
