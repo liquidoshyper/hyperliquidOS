@@ -6,7 +6,10 @@ export interface SyncOptions {
   startBlock: bigint;
   /** Blocks per eth_getLogs call. Alchemy's free tier allows 10. */
   logRange: bigint;
-  /** How many remembered block hashes to walk back through when looking for a reorg's common ancestor. */
+  /**
+   * How many remembered block hashes to walk back through when looking for a reorg's common ancestor.
+   * Also the distance from the head within which every log's block hash is checked against its header.
+   */
   reorgDepth: number;
 }
 
@@ -45,21 +48,26 @@ export async function syncStep(chain: ChainReader, store: Store, opts: SyncOptio
   const logs = await chain.getLogs(from, to);
   const last = await chain.getBlock(to);
 
-  // Block headers give the timestamp and let us confirm each log is on the chain we just read.
+  // A log's own timestamp is trusted for blocks deeper than `reorgDepth`, which saves a header fetch per
+  // block during backfill. Near the head, the header is fetched so each log can be confirmed on the chain.
   const headers = new Map<bigint, BlockRef>([[last.number, last]]);
+  const times = new Map<bigint, bigint>();
   for (const log of logs) {
-    if (!headers.has(log.blockNumber)) headers.set(log.blockNumber, await chain.getBlock(log.blockNumber));
+    if (headers.has(log.blockNumber) || times.has(log.blockNumber)) continue;
+    const deep = head - log.blockNumber > BigInt(opts.reorgDepth);
+    if (deep && log.blockTimestamp !== undefined) times.set(log.blockNumber, log.blockTimestamp);
+    else headers.set(log.blockNumber, await chain.getBlock(log.blockNumber));
   }
 
   const pools: PoolRow[] = [];
   const events: PoolEventRow[] = [];
   for (const log of logs) {
-    const header = headers.get(log.blockNumber)!;
-    if (header.hash.toLowerCase() !== log.blockHash.toLowerCase()) {
+    const header = headers.get(log.blockNumber);
+    if (header && header.hash.toLowerCase() !== log.blockHash.toLowerCase()) {
       // The chain moved between the two calls. Write nothing; the next step re-reads this range.
       return { status: 'advanced', checkpoint, pools: 0, events: 0 };
     }
-    const decoded = decodeLog(log, header.timestamp);
+    const decoded = decodeLog(log, header ? header.timestamp : times.get(log.blockNumber)!);
     if (decoded?.type === 'pool') pools.push(decoded.row);
     else if (decoded?.type === 'event') events.push(decoded.row);
   }

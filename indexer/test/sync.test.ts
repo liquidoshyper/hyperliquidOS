@@ -169,3 +169,24 @@ test('rolls back to the common ancestor after a reorg and re-reads', async () =>
   assert.equal(store.pools.size, 0);
   assert.deepEqual([...store.events.values()].map((e) => e.amount0).sort(), [1n, 3n]);
 });
+
+test('deep blocks use the timestamp carried by the log instead of fetching headers', async () => {
+  const chain = new FakeChain();
+  chain.extend(400);
+  for (const b of [5, 6, 7, 398]) {
+    const s = swap(1n, -1n);
+    chain.addLog(b, 0, s.topics, s.data);
+    chain.logs[chain.logs.length - 1].blockTimestamp = 42n + BigInt(b);
+  }
+  let headerFetches = 0;
+  const counted: ChainReader = {
+    getBlockNumber: () => chain.getBlockNumber(),
+    getLogs: (a, b) => chain.getLogs(a, b),
+    getBlock: (n) => { headerFetches++; return chain.getBlock(n); },
+  };
+  const store = new MemoryStore();
+  await syncStep(counted, store, { startBlock: 0n, logRange: 400n, reorgDepth: 64 });
+  assert.equal(headerFetches, 2); // the range's last block and block 398, which is near the head
+  const times = [...store.events.values()].map((e) => e.blockTime).sort();
+  assert.deepEqual(times, [47n, 48n, 49n, chain.blocks[398].timestamp].sort());
+});

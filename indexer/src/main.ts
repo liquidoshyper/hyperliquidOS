@@ -5,6 +5,7 @@ import { rebuildHourly } from './metrics.js';
 import { migrate } from './migrate.js';
 import { PgStore } from './pg-store.js';
 import { makeClient, rpcReader } from './rpc.js';
+import { refreshPoolState, refreshPrices, syncTokens } from './state.js';
 import { syncStep } from './sync.js';
 
 const cfg = loadConfig();
@@ -27,6 +28,9 @@ let lastLog = 0;
 const [{ h }] = await sql`SELECT extract(epoch FROM max(hour))::bigint::text AS h FROM pool_hourly WHERE chain_id = ${cfg.chainId}`;
 let staleFrom: bigint | null = BigInt(h ?? '0');
 let lastHourly = 0;
+// Pool state is current up to this block; undefined = recompute all pools (first pass after a start).
+let stateBlock: bigint | undefined;
+let lastDerived = 0;
 const markStale = (t: bigint) => (staleFrom = staleFrom === null || t < staleFrom ? t : staleFrom);
 while (!stopping) {
   try {
@@ -40,6 +44,16 @@ while (!stopping) {
       await rebuildHourly(sql, cfg.chainId, new Date(Number(staleFrom) * 1000));
       staleFrom = null;
       lastHourly = Date.now();
+    }
+    // Derived state: pool price and in-range liquidity, token metadata, USD prices.
+    if (r.status === 'rolled_back') stateBlock = undefined; // recompute every pool after a reorg
+    if (r.checkpoint && r.status !== 'rolled_back' && Date.now() - lastDerived > (r.status === 'synced' ? 5_000 : 30_000)) {
+      const upTo = r.checkpoint.blockNumber;
+      await refreshPoolState(sql, cfg.chainId, stateBlock);
+      await syncTokens(sql, client, cfg.chainId);
+      await refreshPrices(sql, cfg.chainId, upTo);
+      stateBlock = upTo;
+      lastDerived = Date.now();
     }
     if (r.status === 'synced') await new Promise((res) => setTimeout(res, cfg.pollMs));
     if (Date.now() - lastLog > 10_000) {
