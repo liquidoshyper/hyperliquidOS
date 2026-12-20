@@ -26,8 +26,8 @@ export function LiquidityChart({ bars, usd, unit }: { bars: LiquidityBar[]; usd:
   return (
     <figure className="t-chart">
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Liquidity by price band, ${bars.length} bands from ${compact(bars[0].from)} to ${compact(bars[bars.length - 1].to)} ${unit}`}
-        onMouseLeave={() => setActive(null)}
-        onMouseMove={(e) => {
+        onPointerLeave={() => setActive(null)}
+        onPointerMove={(e) => {
           const r = e.currentTarget.getBoundingClientRect();
           const i = Math.floor((((e.clientX - r.left) / r.width) * W - PAD.l) / band);
           setActive(Math.max(0, Math.min(bars.length - 1, i)));
@@ -42,7 +42,7 @@ export function LiquidityChart({ bars, usd, unit }: { bars: LiquidityBar[]; usd:
           const h = (b.value / max) * ih;
           if (h <= 0) return null;
           const x = PAD.l + band * i + (band - bw) / 2, top = PAD.t + ih - h, r = Math.min(3, bw / 2, h);
-          return <path key={i} fill="#00F5B8" opacity={active === null ? (b.current ? 1 : 0.55) : active === i ? 1 : 0.35}
+          return <path key={i} fill="#00F5B8" className="t-chart-bar" style={{ "--i": i / bars.length } as React.CSSProperties} opacity={active === null ? (b.current ? 1 : 0.55) : active === i ? 1 : 0.35}
             d={`M${x},${PAD.t + ih}V${top + r}Q${x},${top} ${x + r},${top}H${x + bw - r}Q${x + bw},${top} ${x + bw},${top + r}V${PAD.t + ih}Z`} />;
         })}
         {cur >= 0 && (

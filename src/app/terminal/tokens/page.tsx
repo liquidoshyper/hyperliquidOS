@@ -1,5 +1,5 @@
 import { AutoRefresh } from "@/components/terminal/AutoRefresh";
-import { Pager, Tabs, TokenName } from "@/components/terminal/parts";
+import { BarCell, maxOf, Pager, Tabs, TokenName } from "@/components/terminal/parts";
 import { listTokens, type TokenSort } from "@/lib/terminal/data";
 import { usd } from "@/lib/terminal/format";
 
@@ -18,21 +18,23 @@ export default async function TokensPage({ searchParams }: { searchParams: Promi
   const sort = pick.key;
   const page = Math.max(1, Math.min(400, parseInt(one(sp.page), 10) || 1));
   const { rows, hasMore } = await listTokens({ sort, page });
+  const maxTvl = maxOf(rows.map((t) => t.tvlRefUsd)), maxVol = maxOf(rows.map((t) => t.volumeUsd24h));
   return (
     <>
       <div className="t-headrow"><h1 className="t-h1">Tokens</h1><AutoRefresh /></div>
       <p className="t-lead">{pick.lead}</p>
       <Tabs label="Rank tokens by" current={sort} items={SORTS.map((x) => ({ key: x.key, label: x.label, href: x.key === "tvl" ? "/terminal/tokens" : `/terminal/tokens?sort=${x.key}` }))} />
       {rows.length === 0 ? <p className="t-empty">This ranking fills in once chain history is fully indexed. The New tab lists tokens already.</p> : (
-        <div className="t-table-wrap"><table className="t-table">
-          <thead><tr><th scope="col">Token</th><th scope="col" className="r">Price</th><th scope="col" className="r">Pool TVL (reference side)</th><th scope="col" className="r">Volume 24h</th><th scope="col" className="r">{sort === "trending" ? "Swaps 24h" : "Pools"}</th></tr></thead>
+        <div className="t-table-wrap"><table className="t-table ranked">
+          <thead><tr><th scope="col" className="t-rank">#</th><th scope="col">Token</th><th scope="col" className="r">Price</th><th scope="col" className="r">Pool TVL (reference side)</th><th scope="col" className="r">Volume 24h</th><th scope="col" className="r">{sort === "trending" ? "Swaps 24h" : "Pools"}</th></tr></thead>
           <tbody>
-            {rows.map((t) => (
-              <tr key={t.address}>
+            {rows.map((t, i) => (
+              <tr key={t.address} style={{ "--i": Math.min(i, 14) } as React.CSSProperties}>
+                <td className="t-rank">{(page - 1) * 25 + i + 1}</td>
                 <td><a className="t-rowlink" href={`/terminal/pools?token=${t.address}`}><TokenName token={t} /></a></td>
                 <td className="r">{usd(t.priceUsd, { compact: false })}</td>
-                <td className="r">{usd(t.tvlRefUsd)}</td>
-                <td className="r">{usd(t.volumeUsd24h)}</td>
+                <BarCell value={t.tvlRefUsd} max={maxTvl}>{usd(t.tvlRefUsd)}</BarCell>
+                <BarCell value={t.volumeUsd24h} max={maxVol}>{usd(t.volumeUsd24h)}</BarCell>
                 <td className="r">{(sort === "trending" ? t.swaps24h ?? 0 : t.pools).toLocaleString("en-US")}</td>
               </tr>
             ))}

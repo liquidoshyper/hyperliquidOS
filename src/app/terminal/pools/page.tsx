@@ -32,7 +32,7 @@ export default async function PoolsPage({ searchParams }: { searchParams: Promis
         <Tabs label="Rank pools by" current={sort.key} items={SORTS.map((s) => ({ key: s.key, label: s.label, href: qs(s.key, protocol) }))} />
         <Tabs label="Protocol" current={protocol} items={PROTOCOLS.map((p) => ({ key: p.key, label: p.label, href: qs(sort.key, p.key) }))} />
       </div>
-      <PoolTable rows={rows} empty={q || token ? "No pools match. Search takes a token symbol, a token address, or a pool id." : sort.key === "new" ? "No pools yet." : "This ranking fills in once chain history is fully indexed. New pools are listed already."} />
+      <PoolTable rows={rows} start={(page - 1) * 25 + 1} empty={q || token ? "No pools match. Search takes a token symbol, a token address, or a pool id." : sort.key === "new" ? "No pools yet." : "This ranking fills in once chain history is fully indexed. New pools are listed already."} />
       <Pager base={qs(sort.key, protocol)} page={page} hasMore={hasMore} />
     </>
   );
