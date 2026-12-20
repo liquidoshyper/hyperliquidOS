@@ -2,6 +2,7 @@ import type { Sql } from 'postgres';
 import type { Batch, Checkpoint, Hex, Store } from './types.js';
 
 const ts = (unixSeconds: bigint) => new Date(Number(unixSeconds) * 1000);
+const CHUNK = 1000;
 const num = (v: bigint | undefined) => (v === undefined ? null : v.toString());
 
 export class PgStore implements Store {
@@ -27,30 +28,32 @@ export class PgStore implements Store {
   async applyBatch(batch: Batch): Promise<void> {
     const c = this.chainId;
     await this.sql.begin(async (sql) => {
-      for (const p of batch.pools) {
-        await sql`
-          INSERT INTO pools (chain_id, pool_id, currency0, currency1, fee, tick_spacing, hooks,
-            init_sqrt_price_x96, init_tick, created_block, created_block_hash, created_tx, created_at)
-          VALUES (${c}, ${p.poolId}, ${p.currency0}, ${p.currency1}, ${p.fee}, ${p.tickSpacing}, ${p.hooks},
-            ${num(p.initSqrtPriceX96)}, ${p.initTick}, ${p.createdBlock.toString()}, ${p.createdBlockHash},
-            ${p.createdTx}, ${ts(p.createdAt)})
-          ON CONFLICT (chain_id, pool_id) DO NOTHING`;
+      // Multi-row inserts: one round trip per 1,000 rows instead of one per row.
+      for (let i = 0; i < batch.pools.length; i += CHUNK) {
+        const rows = batch.pools.slice(i, i + CHUNK).map((p) => ({
+          chain_id: c, pool_id: p.poolId, currency0: p.currency0, currency1: p.currency1, fee: p.fee,
+          tick_spacing: p.tickSpacing, hooks: p.hooks, init_sqrt_price_x96: num(p.initSqrtPriceX96), init_tick: p.initTick,
+          created_block: p.createdBlock.toString(), created_block_hash: p.createdBlockHash, created_tx: p.createdTx,
+          created_at: ts(p.createdAt),
+        }));
+        await sql`INSERT INTO pools ${sql(rows)} ON CONFLICT (chain_id, pool_id) DO NOTHING`;
       }
-      for (const e of batch.events) {
-        await sql`
-          INSERT INTO pool_events (chain_id, block_number, log_index, block_hash, block_time, tx_hash, pool_id,
-            kind, sender, amount0, amount1, sqrt_price_x96, liquidity, tick, fee, tick_lower, tick_upper,
-            liquidity_delta, salt)
-          VALUES (${c}, ${e.blockNumber.toString()}, ${e.logIndex}, ${e.blockHash}, ${ts(e.blockTime)}, ${e.txHash},
-            ${e.poolId}, ${e.kind}, ${e.sender}, ${num(e.amount0)}, ${num(e.amount1)}, ${num(e.sqrtPriceX96)},
-            ${num(e.liquidity)}, ${e.tick ?? null}, ${e.fee ?? null}, ${e.tickLower ?? null}, ${e.tickUpper ?? null},
-            ${num(e.liquidityDelta)}, ${e.salt ?? null})
-          ON CONFLICT (chain_id, block_number, log_index) DO NOTHING`;
+      for (let i = 0; i < batch.events.length; i += CHUNK) {
+        const rows = batch.events.slice(i, i + CHUNK).map((e) => ({
+          chain_id: c, block_number: e.blockNumber.toString(), log_index: e.logIndex, block_hash: e.blockHash,
+          block_time: ts(e.blockTime), tx_hash: e.txHash, pool_id: e.poolId, kind: e.kind, sender: e.sender,
+          amount0: num(e.amount0), amount1: num(e.amount1), sqrt_price_x96: num(e.sqrtPriceX96), liquidity: num(e.liquidity),
+          tick: e.tick ?? null, fee: e.fee ?? null, tick_lower: e.tickLower ?? null, tick_upper: e.tickUpper ?? null,
+          liquidity_delta: num(e.liquidityDelta), salt: e.salt ?? null,
+        }));
+        await sql`INSERT INTO pool_events ${sql(rows)} ON CONFLICT (chain_id, block_number, log_index) DO NOTHING`;
       }
-      for (const b of batch.blocks) {
+      for (let i = 0; i < batch.blocks.length; i += CHUNK) {
+        const rows = batch.blocks.slice(i, i + CHUNK).map((b) => ({
+          chain_id: c, block_number: b.number.toString(), block_hash: b.hash.toLowerCase(), block_time: ts(b.timestamp),
+        }));
         await sql`
-          INSERT INTO indexed_blocks (chain_id, block_number, block_hash, block_time)
-          VALUES (${c}, ${b.number.toString()}, ${b.hash.toLowerCase()}, ${ts(b.timestamp)})
+          INSERT INTO indexed_blocks ${sql(rows)}
           ON CONFLICT (chain_id, block_number) DO UPDATE SET block_hash = EXCLUDED.block_hash, block_time = EXCLUDED.block_time`;
       }
       await sql`

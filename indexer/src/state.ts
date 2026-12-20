@@ -120,11 +120,10 @@ export async function refreshPrices(sql: Sql, chainId: number, block: bigint, mi
   });
   await sql.begin(async (tx) => {
     await tx`DELETE FROM token_prices WHERE chain_id = ${chainId}`;
-    for (const [token, p] of prices) {
-      await tx`
-        INSERT INTO token_prices (chain_id, token, usd_x36_per_raw, source_pool, updated_block)
-        VALUES (${chainId}, ${token}, ${p.usdX36PerRaw.toString()}, ${p.sourcePool}, ${block.toString()})`;
-    }
+    const rows = [...prices].map(([token, p]) => ({
+      chain_id: chainId, token, usd_x36_per_raw: p.usdX36PerRaw.toString(), source_pool: p.sourcePool, updated_block: block.toString(),
+    }));
+    for (let i = 0; i < rows.length; i += 2000) await tx`INSERT INTO token_prices ${tx(rows.slice(i, i + 2000))}`;
   });
   return prices.size;
 }
