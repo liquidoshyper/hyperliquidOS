@@ -124,6 +124,7 @@ function toPool(r: Record<string, unknown>): PoolRow {
   };
 }
 
+const TICK_CAP = 4000;
 const HEX40 = /^0x[0-9a-f]{40}$/;
 const HEX64 = /^0x[0-9a-f]{64}$/;
 
@@ -213,6 +214,9 @@ export interface PoolDetail extends PoolRow {
   price1Usd: number | null;
   hours: HourPoint[];
   events: PoolEvent[];
+  /** Net liquidity change at each initialised tick, ascending. Capped; `ticksTruncated` says when. */
+  ticks: { tick: number; net: string }[];
+  ticksTruncated: boolean;
 }
 
 export function getPool(poolId: string): Promise<PoolDetail | null> {
@@ -239,13 +243,20 @@ export function getPool(poolId: string): Promise<PoolDetail | null> {
       WHERE p.chain_id = ${CHAIN_ID} AND p.pool_id = ${id}`;
     if (!rows.length) return null;
     const r = rows[0];
-    const [hours, events] = await Promise.all([
+    const [hours, events, ticks] = await Promise.all([
       sql`SELECT hour, swaps, volume0::text AS v0, volume1::text AS v1, close_tick FROM pool_hourly
           WHERE chain_id = ${CHAIN_ID} AND pool_id = ${id} ORDER BY hour DESC LIMIT 168`,
       sql`SELECT kind, block_number::text AS b, block_time, tx_hash, sender, amount0::text AS a0, amount1::text AS a1,
             tick_lower, tick_upper, liquidity_delta::text AS ld
           FROM pool_events WHERE chain_id = ${CHAIN_ID} AND pool_id = ${id}
           ORDER BY block_number DESC, log_index DESC LIMIT 30`,
+      sql`SELECT tick, sum(net)::text AS net FROM (
+            SELECT tick_lower AS tick, liquidity_delta AS net FROM pool_events
+            WHERE chain_id = ${CHAIN_ID} AND pool_id = ${id} AND kind = 'modify_liquidity'
+            UNION ALL
+            SELECT tick_upper, -liquidity_delta FROM pool_events
+            WHERE chain_id = ${CHAIN_ID} AND pool_id = ${id} AND kind = 'modify_liquidity'
+          ) x GROUP BY tick HAVING sum(net) <> 0 ORDER BY tick LIMIT ${TICK_CAP + 1}`,
     ]);
     return {
       ...toPool(r),
@@ -262,6 +273,8 @@ export function getPool(poolId: string): Promise<PoolDetail | null> {
         kind: e.kind, blockNumber: Number(e.b), time: (e.block_time as Date).toISOString(), txHash: e.tx_hash, sender: e.sender,
         amount0: e.a0, amount1: e.a1, tickLower: e.tick_lower, tickUpper: e.tick_upper, liquidityDelta: e.ld,
       })),
+      ticks: ticks.slice(0, TICK_CAP).map((x) => ({ tick: x.tick, net: x.net })),
+      ticksTruncated: ticks.length > TICK_CAP,
     };
   });
 }
@@ -318,5 +331,18 @@ export function getToken(address: string): Promise<TokenRow | null> {
     if (!rows.length) return null;
     const r = rows[0];
     return { address: r.address, symbol: r.symbol, name: r.name, decimals: r.decimals, priceUsd: r.price ?? null, pools: r.pools, tvlRefUsd: r.tvl, volumeUsd24h: r.vol };
+  });
+}
+
+/** Swaps per hour across all pools for the 72 hours before the newest hour with data. */
+export function getActivity(): Promise<{ hour: string; swaps: number }[]> {
+  return cached("activity", 60_000, async () => {
+    const sql = await db();
+    const rows = await sql`
+      SELECT hour, sum(swaps)::int AS swaps FROM pool_hourly
+      WHERE chain_id = ${CHAIN_ID}
+        AND hour > (SELECT max(hour) FROM pool_hourly WHERE chain_id = ${CHAIN_ID}) - interval '72 hours'
+      GROUP BY hour ORDER BY hour`;
+    return rows.map((r) => ({ hour: (r.hour as Date).toISOString(), swaps: r.swaps }));
   });
 }
