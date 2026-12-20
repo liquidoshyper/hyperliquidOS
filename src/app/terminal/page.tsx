@@ -14,7 +14,7 @@ export default async function MarketsPage() {
     <>
       <h1 className="t-h1">Markets</h1>
       <p className="t-lead">Uniswap v4 on Elysium, read from the chain by HYLQ&apos;s own indexer.</p>
-      <div className="t-tiles">
+      <div className="t-tiles five">
         <Tile label="TVL, reference side" value={usd(o.tvlRefUsd)} note="USDC, HYPE and WHYPE held in pools" />
         <Tile label="Volume, 24h" value={usd(o.volumeUsd24h)} note="At current prices" />
         <Tile label="Swaps, 24h" value={o.swaps24h.toLocaleString("en-US")} />

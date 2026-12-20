@@ -1,4 +1,4 @@
-import type { PoolRow, Status, TokenRef } from "@/lib/terminal/data";
+import type { PoolRow, TokenRef } from "@/lib/terminal/data";
 import { ago, feeLabel, REFERENCE_TOKENS, short, usd, ZERO_ADDRESS } from "@/lib/terminal/format";
 
 /** Symbols come from token contracts and anyone can copy a known one, so the address always rides along. */
@@ -15,23 +15,6 @@ export function TokenName({ token }: { token: TokenRef }) {
 
 export function PairName({ pool }: { pool: Pick<PoolRow, "token0" | "token1"> }) {
   return <span className="t-pair"><TokenName token={pool.token0} /><span className="t-slash">/</span><TokenName token={pool.token1} /></span>;
-}
-
-export function StatusBar({ status }: { status: Status }) {
-  if (!status.ready) return <div className="t-status warn" role="status"><span className="t-dot" />Indexer has not written data yet.</div>;
-  const lag = status.lagSeconds ?? Infinity;
-  const state = lag < 120 ? "ok" : lag < 3600 ? "warn" : "bad";
-  const text =
-    state === "ok" ? "Live" : state === "warn" ? "Delayed" : "Catching up with chain history";
-  return (
-    <div className={`t-status ${state}`} role="status">
-      <span className="t-dot" aria-hidden="true" />
-      <span>{text}</span>
-      <span className="t-status-sep">Elysium block {status.block?.toLocaleString("en-US")}</span>
-      {status.blockTime && <span className="t-status-sep">data as of {ago(status.blockTime)}</span>}
-      {!status.statsReady && <span className="t-status-sep">TVL and volume appear once history is fully indexed</span>}
-    </div>
-  );
 }
 
 export function PoolTable({ rows, empty }: { rows: PoolRow[]; empty: string }) {
