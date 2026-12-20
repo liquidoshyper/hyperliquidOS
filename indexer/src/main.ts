@@ -1,6 +1,7 @@
 import postgres from 'postgres';
 import { ELYSIUM } from './chain.js';
 import { loadConfig } from './config.js';
+import { rebuildHourly } from './metrics.js';
 import { migrate } from './migrate.js';
 import { PgStore } from './pg-store.js';
 import { makeClient, rpcReader } from './rpc.js';
@@ -21,10 +22,25 @@ let stopping = false;
 for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => (stopping = true));
 
 let lastLog = 0;
+// Hourly aggregates are stale from this time on (unix seconds) and get rebuilt at most every 30 s.
+// On start, redo the newest stored hour onwards: a previous run may have stopped before its last rebuild.
+const [{ h }] = await sql`SELECT extract(epoch FROM max(hour))::bigint::text AS h FROM pool_hourly WHERE chain_id = ${cfg.chainId}`;
+let staleFrom: bigint | null = BigInt(h ?? '0');
+let lastHourly = 0;
+const markStale = (t: bigint) => (staleFrom = staleFrom === null || t < staleFrom ? t : staleFrom);
 while (!stopping) {
   try {
     const r = await syncStep(chain, store, cfg);
-    if (r.status === 'rolled_back') console.warn('reorg: rolled back to', r.checkpoint?.blockNumber ?? 'start');
+    if (r.firstSwapTime !== undefined) markStale(r.firstSwapTime);
+    if (r.status === 'rolled_back') {
+      console.warn('reorg: rolled back to', r.checkpoint?.blockNumber ?? 'start');
+      markStale(BigInt(Math.floor(Date.now() / 1000) - 86_400)); // reorgs are minutes deep; a day is a safe margin
+    }
+    if (staleFrom !== null && (r.status === 'synced' || Date.now() - lastHourly > 30_000)) {
+      await rebuildHourly(sql, cfg.chainId, new Date(Number(staleFrom) * 1000));
+      staleFrom = null;
+      lastHourly = Date.now();
+    }
     if (r.status === 'synced') await new Promise((res) => setTimeout(res, cfg.pollMs));
     if (Date.now() - lastLog > 10_000) {
       lastLog = Date.now();
@@ -35,4 +51,5 @@ while (!stopping) {
     await new Promise((res) => setTimeout(res, cfg.pollMs));
   }
 }
+if (staleFrom !== null) await rebuildHourly(sql, cfg.chainId, new Date(Number(staleFrom) * 1000));
 await sql.end();
