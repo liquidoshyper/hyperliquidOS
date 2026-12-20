@@ -1,0 +1,90 @@
+import { decodeLog } from './decode.js';
+import type { Batch, BlockRef, ChainReader, Checkpoint, PoolEventRow, PoolRow, Store } from './types.js';
+
+export interface SyncOptions {
+  /** First block to index when there is no checkpoint yet. */
+  startBlock: bigint;
+  /** Blocks per eth_getLogs call. Alchemy's free tier allows 10. */
+  logRange: bigint;
+  /** How many remembered block hashes to walk back through when looking for a reorg's common ancestor. */
+  reorgDepth: number;
+}
+
+export interface SyncResult {
+  /** 'synced' = caught up with the chain head; 'advanced' = wrote one batch; 'rolled_back' = undid a reorg. */
+  status: 'synced' | 'advanced' | 'rolled_back';
+  checkpoint: Checkpoint | null;
+  pools: number;
+  events: number;
+}
+
+/**
+ * One step of the indexer: verify the checkpoint is still on the canonical chain,
+ * then read one range of logs and store it together with the new checkpoint.
+ * Calling it in a loop both backfills history and follows new blocks.
+ */
+export async function syncStep(chain: ChainReader, store: Store, opts: SyncOptions): Promise<SyncResult> {
+  const checkpoint = await store.getCheckpoint();
+
+  if (checkpoint) {
+    const onChain = await chain.getBlock(checkpoint.blockNumber).catch(() => null);
+    if (!onChain || onChain.hash.toLowerCase() !== checkpoint.blockHash.toLowerCase()) {
+      const ancestor = await findCommonAncestor(chain, store, checkpoint.blockNumber, opts.reorgDepth);
+      await store.rollbackTo(ancestor);
+      return { status: 'rolled_back', checkpoint: ancestor, pools: 0, events: 0 };
+    }
+  }
+
+  const head = await chain.getBlockNumber();
+  const from = checkpoint ? checkpoint.blockNumber + 1n : opts.startBlock;
+  if (from > head) return { status: 'synced', checkpoint, pools: 0, events: 0 };
+  const to = from + opts.logRange - 1n > head ? head : from + opts.logRange - 1n;
+
+  const logs = await chain.getLogs(from, to);
+  const last = await chain.getBlock(to);
+
+  // Block headers give the timestamp and let us confirm each log is on the chain we just read.
+  const headers = new Map<bigint, BlockRef>([[last.number, last]]);
+  for (const log of logs) {
+    if (!headers.has(log.blockNumber)) headers.set(log.blockNumber, await chain.getBlock(log.blockNumber));
+  }
+
+  const pools: PoolRow[] = [];
+  const events: PoolEventRow[] = [];
+  for (const log of logs) {
+    const header = headers.get(log.blockNumber)!;
+    if (header.hash.toLowerCase() !== log.blockHash.toLowerCase()) {
+      // The chain moved between the two calls. Write nothing; the next step re-reads this range.
+      return { status: 'advanced', checkpoint, pools: 0, events: 0 };
+    }
+    const decoded = decodeLog(log, header.timestamp);
+    if (decoded?.type === 'pool') pools.push(decoded.row);
+    else if (decoded?.type === 'event') events.push(decoded.row);
+  }
+
+  const batch: Batch = {
+    pools,
+    events,
+    blocks: [...headers.values()].sort((a, b) => (a.number < b.number ? -1 : 1)),
+    checkpoint: { blockNumber: last.number, blockHash: last.hash },
+  };
+  await store.applyBatch(batch);
+  return { status: 'advanced', checkpoint: batch.checkpoint, pools: pools.length, events: events.length };
+}
+
+/** Newest remembered block whose hash still matches the chain, or null if none within `depth`. */
+async function findCommonAncestor(
+  chain: ChainReader,
+  store: Store,
+  from: bigint,
+  depth: number,
+): Promise<Checkpoint | null> {
+  const remembered = await store.getRecentBlocks(from, depth);
+  for (const b of remembered) {
+    const onChain = await chain.getBlock(b.number).catch(() => null);
+    if (onChain && onChain.hash.toLowerCase() === b.hash.toLowerCase()) {
+      return { blockNumber: b.number, blockHash: b.hash };
+    }
+  }
+  return null;
+}
