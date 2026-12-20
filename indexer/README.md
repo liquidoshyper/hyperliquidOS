@@ -11,6 +11,9 @@ source for the HYLQ Terminal. It is read-only: it never sends transactions.
 | `pool_events` | `Swap`, `ModifyLiquidity` and `Donate` events, raw integer amounts |
 | `indexed_blocks` | Hashes of blocks already passed, used to detect reorgs |
 | `indexer_checkpoints` | Last block fully indexed |
+| `tokens` | Symbol, name and decimals of every pool currency, read from the contracts |
+| `pool_state` | Current price, tick and in-range liquidity of each pool |
+| `token_prices` | Current USD price per token and the pool it was read from |
 | `pool_hourly` | Per pool and hour: swap count, volume, estimated LP fees, closing price. Rebuilt from `pool_events` |
 
 Amounts are `NUMERIC(78,0)` raw integers. Nothing is stored as a float.
@@ -34,7 +37,8 @@ npm install
 npm run verify-chain   # live checks of chain id and Uniswap v4 addresses
 npm run migrate        # create tables (also runs on start)
 npm start
-npm run check-pools # compare computed price and in-range liquidity with StateView at the checkpoint
+npm run check-pools # compare pool_state and tick maps with StateView at the checkpoint
+npm run price-live -- <token address>   # price a token straight from the chain, no database
 npm test
 ```
 
@@ -50,6 +54,24 @@ outside the PoolManager do not appear in these events.
 
 The indexer is a long-running process, so it needs an always-on host. It cannot run on Netlify.
 
+## USD prices
+
+No oracle is confirmed live on Elysium, so prices come from the pools themselves (`src/pricing.ts`):
+
+1. USDC is taken as exactly 1 USD.
+2. HYPE (native and WHYPE) is priced from the deepest hook-free HYPE/USDC pool.
+3. Any other token is priced through its deepest pool against USDC or HYPE (one hop).
+
+Depth is the USD value of the reference side of a pool's in-range liquidity. Pools under 1,000 USD
+are ignored, and a token with no qualifying pool gets no price. Prices are integers: USD per
+smallest token unit times 10^36.
+
+## Sizing
+
+On Alchemy's pay-as-you-go plan `LOG_RANGE=2000` backfills about 2,700 blocks per second.
+A test range of 268,000 blocks produced 7,582 pools and 82,657 events in a 71 MB database, so the
+full history (about 16 million events by sampling) needs a database in the 10 GB range.
+
 ## Not built yet
 
-Prices in USD (so TVL, volume and fees are still in raw token units), the API, and the Terminal pages.
+USD values in the hourly aggregates, the API, and the Terminal pages.

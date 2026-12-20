@@ -7,6 +7,7 @@ export const ELYSIUM = {
   stateView: '0x27eD73aE0652fdCf71d6793412A7525f32bE9dfE',
   whype: '0xbA876237B0F021A6c6D852d6c26E107997cC5E81',
   usdc: '0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65',
+  multicall3: '0xcA11bde05977b3631167028862bE2a173976CA11',
 } as const;
 
 // Set on a pool's `fee` when the hook decides the fee on each swap.

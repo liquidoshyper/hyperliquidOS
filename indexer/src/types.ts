@@ -15,6 +15,8 @@ export interface RawLog {
   blockHash: Hex;
   transactionHash: Hex;
   logIndex: number;
+  /** Unix seconds, when the node includes it in the log (Alchemy does). Saves one header fetch per block. */
+  blockTimestamp?: bigint;
 }
 
 /** What the indexer needs from a node. Kept small so tests can fake it. */

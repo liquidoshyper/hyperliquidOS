@@ -17,6 +17,17 @@ export function makeClient(cfg: RpcConfig): PublicClient {
   });
 }
 
+interface RpcLog {
+  address: Hex;
+  topics: Hex[];
+  data: Hex;
+  blockNumber: Hex;
+  blockHash: Hex;
+  transactionHash: Hex;
+  logIndex: Hex;
+  blockTimestamp?: Hex;
+}
+
 /** ChainReader backed by a JSON-RPC node, reading only logs emitted by `address`. */
 export function rpcReader(client: PublicClient, address: Hex): ChainReader {
   return {
@@ -26,16 +37,21 @@ export function rpcReader(client: PublicClient, address: Hex): ChainReader {
       return { number: b.number, hash: b.hash, parentHash: b.parentHash, timestamp: b.timestamp };
     },
     async getLogs(fromBlock, toBlock) {
-      const logs = await client.getLogs({ address, fromBlock, toBlock });
+      // Raw request, so the node's optional `blockTimestamp` field is kept.
+      const logs = (await client.request({
+        method: 'eth_getLogs',
+        params: [{ address, fromBlock: `0x${fromBlock.toString(16)}`, toBlock: `0x${toBlock.toString(16)}` }],
+      })) as unknown as RpcLog[];
       return logs.map(
         (l): RawLog => ({
           address: l.address,
           topics: l.topics as RawLog['topics'],
           data: l.data,
-          blockNumber: l.blockNumber!,
-          blockHash: l.blockHash!,
-          transactionHash: l.transactionHash!,
-          logIndex: l.logIndex!,
+          blockNumber: BigInt(l.blockNumber),
+          blockHash: l.blockHash,
+          transactionHash: l.transactionHash,
+          logIndex: Number(BigInt(l.logIndex)),
+          blockTimestamp: l.blockTimestamp ? BigInt(l.blockTimestamp) : undefined,
         }),
       );
     },
