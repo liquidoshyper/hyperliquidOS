@@ -23,7 +23,7 @@ const HYLQ_POOL = "0x0db7e0f143e646af6711173d3f2343f8634b0f4054b0fd5bbb9598d9085
 
 const MODULES = [
   { kind: "terminal", name: "Terminal", line: "Every Uniswap v4 pool on Elysium. Price, liquidity, volume and activity, read from the chain.", tag: "Live", href: "/terminal" },
-  { kind: "manager", name: "Manager", line: "Your LP positions in one place. Collect fees and rebalance, each step approved in your wallet.", tag: "Next" },
+  { kind: "manager", name: "Manager", line: "Your LP positions in one place: range, holdings and uncollected fees. Collect and rebalance come next.", tag: "Beta", href: "/terminal/positions" },
   { kind: "optimizer", name: "Optimizer", line: "Range and fee tier suggestions, worked out from on-chain data.", tag: "Planned" },
   { kind: "intelligence", name: "Intelligence", line: "Plain-language insight on pools and positions.", tag: "Planned" },
   { kind: "vaults", name: "Vaults", line: "Liquidity strategies, only after independent audits.", tag: "Planned" },
@@ -137,7 +137,7 @@ export default async function Home() {
               <>
                 <div className="mod-art"><ModuleArt kind={m.kind} /></div>
                 <div className="mod-body">
-                  <div className="mod-top"><h3>{m.name}</h3><span className={`tag${m.tag === "Live" ? " on" : ""}`}>{m.tag}</span></div>
+                  <div className="mod-top"><h3>{m.name}</h3><span className={`tag${m.tag === "Live" || m.tag === "Beta" ? " on" : ""}`}>{m.tag}</span></div>
                   <p>{m.line}</p>
                 </div>
               </>
