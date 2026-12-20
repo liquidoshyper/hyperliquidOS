@@ -8,7 +8,9 @@
     "migrate": "tsx src/migrate.ts",
     "verify-chain": "tsx src/verify-chain.ts",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test test/*.test.ts"
+    "test": "tsx --test test/*.test.ts",
+    "check-pools": "tsx src/check-pools.ts",
+    "rebuild-hourly": "tsx src/rebuild-hourly.ts"
   },
   "engines": {
     "node": ">=20"

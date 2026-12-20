@@ -11,6 +11,7 @@ source for the HYLQ Terminal. It is read-only: it never sends transactions.
 | `pool_events` | `Swap`, `ModifyLiquidity` and `Donate` events, raw integer amounts |
 | `indexed_blocks` | Hashes of blocks already passed, used to detect reorgs |
 | `indexer_checkpoints` | Last block fully indexed |
+| `pool_hourly` | Per pool and hour: swap count, volume, estimated LP fees, closing price. Rebuilt from `pool_events` |
 
 Amounts are `NUMERIC(78,0)` raw integers. Nothing is stored as a float.
 
@@ -33,11 +34,22 @@ npm install
 npm run verify-chain   # live checks of chain id and Uniswap v4 addresses
 npm run migrate        # create tables (also runs on start)
 npm start
+npm run check-pools # compare computed price and in-range liquidity with StateView at the checkpoint
 npm test
 ```
+
+## Metrics
+
+- `src/math/tick.ts` ports Uniswap's TickMath and liquidity-amount formulas with exact integers.
+- `src/liquidity.ts` folds `ModifyLiquidity` events into a tick map and derives in-range liquidity,
+  the token amounts backing a pool (its TVL in raw token units) and depth for a given price move.
+- `src/metrics.ts` rebuilds `pool_hourly` and loads a pool's tick map and latest price.
+
+Fees are estimates: input amount times the fee recorded on each swap. Fees that a hook takes
+outside the PoolManager do not appear in these events.
 
 The indexer is a long-running process, so it needs an always-on host. It cannot run on Netlify.
 
 ## Not built yet
 
-Prices in USD, TVL, volume, fee and depth metrics, the API, and the Terminal pages.
+Prices in USD (so TVL, volume and fees are still in raw token units), the API, and the Terminal pages.

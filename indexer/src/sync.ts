@@ -16,6 +16,8 @@ export interface SyncResult {
   checkpoint: Checkpoint | null;
   pools: number;
   events: number;
+  /** Earliest block time (unix seconds) among the swaps written, if any. Hourly aggregates from then on are stale. */
+  firstSwapTime?: bigint;
 }
 
 /**
@@ -69,7 +71,9 @@ export async function syncStep(chain: ChainReader, store: Store, opts: SyncOptio
     checkpoint: { blockNumber: last.number, blockHash: last.hash },
   };
   await store.applyBatch(batch);
-  return { status: 'advanced', checkpoint: batch.checkpoint, pools: pools.length, events: events.length };
+  const swapTimes = events.filter((e) => e.kind === 'swap').map((e) => e.blockTime);
+  const firstSwapTime = swapTimes.length ? swapTimes.reduce((a, b) => (a < b ? a : b)) : undefined;
+  return { status: 'advanced', checkpoint: batch.checkpoint, pools: pools.length, events: events.length, firstSwapTime };
 }
 
 /** Newest remembered block whose hash still matches the chain, or null if none within `depth`. */
