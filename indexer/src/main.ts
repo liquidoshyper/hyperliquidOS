@@ -26,14 +26,23 @@ const chain = rpcReader(client, ELYSIUM.poolManager);
 let stopping = false;
 for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => (stopping = true));
 
+// A block range can hold more logs than a provider or the HTTP client will return in one answer.
+// After any failed step the range is halved; after a good one it grows back toward the configured size.
+const shrink = (r: bigint) => (r > 1n ? r / 2n : 1n);
+const grow = (r: bigint, max: bigint) => (r >= max ? max : r + r / 4n + 1n > max ? max : r + r / 4n + 1n);
+let logRange = cfg.logRange;
+let positionsRange = 5_000n;
+
 // Position ownership is read by its own loop, so it never holds the pool sync back.
 const positionsLoop = (async () => {
   while (!stopping) {
     try {
-      const more = await syncPositionsStep(sql, client, cfg.chainId, { startBlock: cfg.startBlock, range: 5_000n, lag: 3_000n });
+      const more = await syncPositionsStep(sql, client, cfg.chainId, { startBlock: cfg.startBlock, range: positionsRange, lag: 3_000n });
+      positionsRange = grow(positionsRange, 5_000n);
       if (!more) await new Promise((res) => setTimeout(res, 15_000));
     } catch (err) {
-      console.error('positions step failed, retrying:', err instanceof Error ? err.message : err);
+      positionsRange = shrink(positionsRange);
+      console.error(`positions step failed, retrying with ${positionsRange} blocks:`, err instanceof Error ? err.message.split('\n')[0] : err);
       await new Promise((res) => setTimeout(res, 5_000));
     }
   }
@@ -57,7 +66,8 @@ let lastRevalue = 0;
 const markStale = (t: bigint) => (staleFrom = staleFrom === null || t < staleFrom ? t : staleFrom);
 while (!stopping) {
   try {
-    const r = await syncStep(chain, store, cfg);
+    const r = await syncStep(chain, store, { ...cfg, logRange });
+    logRange = grow(logRange, cfg.logRange);
     if (r.firstSwapTime !== undefined) markStale(r.firstSwapTime);
     if (r.status === 'rolled_back') {
       console.warn('reorg: rolled back to', r.checkpoint?.blockNumber ?? 'start');
@@ -113,8 +123,9 @@ while (!stopping) {
       console.log(`${r.status} at block ${r.checkpoint?.blockNumber ?? '-'}`);
     }
   } catch (err) {
-    console.error('sync step failed, retrying:', err instanceof Error ? err.message : err);
-    await new Promise((res) => setTimeout(res, cfg.pollMs));
+    logRange = shrink(logRange);
+    console.error(`sync step failed, retrying with ${logRange} blocks:`, err instanceof Error ? err.message.split('\n')[0] : err);
+    await new Promise((res) => setTimeout(res, 500));
   }
 }
 if (staleFrom !== null) await rebuildHourly(sql, cfg.chainId, new Date(Number(staleFrom) * 1000));

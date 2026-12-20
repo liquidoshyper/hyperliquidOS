@@ -11,6 +11,8 @@ export function makeClient(cfg: RpcConfig): PublicClient {
   return createPublicClient({
     transport: http(cfg.url, {
       retryCount: 4,
+      // Dense block ranges return tens of megabytes of logs; viem's default cap is 10 MB.
+      maxResponseBodySize: 256 * 1024 * 1024,
       retryDelay: 500,
       fetchOptions: cfg.authorization ? { headers: { Authorization: cfg.authorization } } : undefined,
     }),
