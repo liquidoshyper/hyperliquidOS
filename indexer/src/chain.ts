@@ -7,6 +7,8 @@ export const ELYSIUM = {
   stateView: '0x27eD73aE0652fdCf71d6793412A7525f32bE9dfE',
   whype: '0xbA876237B0F021A6c6D852d6c26E107997cC5E81',
   usdc: '0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65',
+  // Uniswap v3 factory; checked live on 2026-12-20 (code present, fee 3000 = spacing 60, deployed at block 256055).
+  v3Factory: '0x1707327f626496a7B5b3872e7E4D2879dF7D7a9F',
   multicall3: '0xcA11bde05977b3631167028862bE2a173976CA11',
 } as const;
 

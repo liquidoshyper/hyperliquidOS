@@ -21,6 +21,10 @@ export class MemoryStore implements Store {
 
   async applyBatch(batch: Batch) {
     for (const p of batch.pools) this.pools.set(p.poolId, p);
+    for (const n of batch.inits ?? []) {
+      const p = this.pools.get(n.poolId);
+      if (p && p.initSqrtPriceX96 === 0n) this.pools.set(n.poolId, { ...p, initSqrtPriceX96: n.sqrtPriceX96, initTick: n.tick });
+    }
     for (const e of batch.events) this.events.set(`${e.blockNumber}:${e.logIndex}`, e);
     for (const b of batch.blocks) this.blocks.set(b.number, b.hash);
     this.checkpoint = batch.checkpoint;

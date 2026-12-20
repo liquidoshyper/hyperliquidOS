@@ -94,3 +94,11 @@ They are only kept once the indexer has caught up with the chain.
 - `volume_usd_24h`, `fees_usd_24h`, `swaps_24h`: the last 24 hours before the newest indexed block,
   valued at current prices. Fees a hook takes outside the PoolManager are not visible.
 - `npm run rebuild-stats` recomputes both tables for every pool.
+
+## Uniswap v3
+
+v3 pools are indexed alongside v4 into the same tables (`pools.protocol = 'v3'`, pool id = the pool contract's address,
+swap amounts sign-flipped to v4's convention). The main loop reads the factory's `PoolCreated` logs and every log with a
+v3 pool event signature, and keeps only those from pools the factory created. On a database that was already part-way
+through history when v3 support arrived, a one-off catch-up (`v3_target`, `v3_pools`, `v3_events` in `derived_progress`)
+fills in the blocks behind the checkpoint. `npm run check-v3` compares every v3 pool with its contract on chain.

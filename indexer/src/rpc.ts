@@ -30,8 +30,31 @@ interface RpcLog {
   blockTimestamp?: Hex;
 }
 
-/** ChainReader backed by a JSON-RPC node, reading only logs emitted by `address`. */
-export function rpcReader(client: PublicClient, address: Hex): ChainReader {
+const toRaw = (l: RpcLog): RawLog => ({
+  address: l.address,
+  topics: l.topics as RawLog['topics'],
+  data: l.data,
+  blockNumber: BigInt(l.blockNumber),
+  blockHash: l.blockHash,
+  transactionHash: l.transactionHash,
+  logIndex: Number(BigInt(l.logIndex)),
+  blockTimestamp: l.blockTimestamp ? BigInt(l.blockTimestamp) : undefined,
+});
+
+/** Raw eth_getLogs, so the node's optional `blockTimestamp` field is kept. Either filter may be left out. */
+export async function rawLogs(client: PublicClient, fromBlock: bigint, toBlock: bigint, filter: { address?: Hex; topics?: (Hex | Hex[] | null)[] }): Promise<RawLog[]> {
+  const logs = (await client.request({
+    method: 'eth_getLogs',
+    params: [{ ...filter, fromBlock: `0x${fromBlock.toString(16)}`, toBlock: `0x${toBlock.toString(16)}` }],
+  } as never)) as unknown as RpcLog[];
+  return logs.map(toRaw);
+}
+
+/**
+ * ChainReader backed by a JSON-RPC node, reading the logs emitted by `address`
+ * plus whatever `extra` returns for the same range, merged in chain order.
+ */
+export function rpcReader(client: PublicClient, address: Hex, extra?: (fromBlock: bigint, toBlock: bigint) => Promise<RawLog[]>): ChainReader {
   return {
     getBlockNumber: () => client.getBlockNumber(),
     async getBlock(number) {
@@ -39,23 +62,9 @@ export function rpcReader(client: PublicClient, address: Hex): ChainReader {
       return { number: b.number, hash: b.hash, parentHash: b.parentHash, timestamp: b.timestamp };
     },
     async getLogs(fromBlock, toBlock) {
-      // Raw request, so the node's optional `blockTimestamp` field is kept.
-      const logs = (await client.request({
-        method: 'eth_getLogs',
-        params: [{ address, fromBlock: `0x${fromBlock.toString(16)}`, toBlock: `0x${toBlock.toString(16)}` }],
-      })) as unknown as RpcLog[];
-      return logs.map(
-        (l): RawLog => ({
-          address: l.address,
-          topics: l.topics as RawLog['topics'],
-          data: l.data,
-          blockNumber: BigInt(l.blockNumber),
-          blockHash: l.blockHash,
-          transactionHash: l.transactionHash,
-          logIndex: Number(BigInt(l.logIndex)),
-          blockTimestamp: l.blockTimestamp ? BigInt(l.blockTimestamp) : undefined,
-        }),
-      );
+      const [own, more] = await Promise.all([rawLogs(client, fromBlock, toBlock, { address }), extra ? extra(fromBlock, toBlock) : []]);
+      if (!more.length) return own;
+      return [...own, ...more].sort((a, b) => (a.blockNumber === b.blockNumber ? a.logIndex - b.logIndex : a.blockNumber < b.blockNumber ? -1 : 1));
     },
   };
 }

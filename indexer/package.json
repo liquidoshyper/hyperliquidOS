@@ -12,7 +12,8 @@
     "check-pools": "tsx src/check-pools.ts",
     "rebuild-hourly": "tsx src/rebuild-hourly.ts",
     "rebuild-stats": "tsx src/rebuild-stats.ts",
-    "price-live": "tsx src/price-live.ts"
+    "price-live": "tsx src/price-live.ts",
+    "check-v3": "tsx src/check-v3.ts"
   },
   "engines": {
     "node": ">=20"

@@ -39,6 +39,15 @@ export interface PoolRow {
   createdBlockHash: Hex;
   createdTx: Hex;
   createdAt: bigint; // unix seconds
+  /** 'v4' when omitted. For 'v3' the pool id is the pool contract's address. */
+  protocol?: 'v3' | 'v4';
+}
+
+/** A v3 pool's starting price, which arrives in its own event after the pool is created. */
+export interface PoolInit {
+  poolId: Hex;
+  sqrtPriceX96: bigint;
+  tick: number;
 }
 
 export type PoolEventKind = 'swap' | 'modify_liquidity' | 'donate';
@@ -72,6 +81,7 @@ export interface Checkpoint {
 export interface Batch {
   pools: PoolRow[];
   events: PoolEventRow[];
+  inits?: PoolInit[];
   /** Blocks whose hashes are remembered for reorg detection (always includes the batch's last block). */
   blocks: BlockRef[];
   checkpoint: Checkpoint;

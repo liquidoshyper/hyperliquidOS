@@ -1,5 +1,5 @@
-import { decodeLog } from './decode.js';
-import type { Batch, BlockRef, ChainReader, Checkpoint, PoolEventRow, PoolRow, Store } from './types.js';
+import { type Decoded, decodeLog } from './decode.js';
+import type { Batch, BlockRef, ChainReader, Checkpoint, PoolEventRow, PoolInit, PoolRow, RawLog, Store } from './types.js';
 
 export interface SyncOptions {
   /** First block to index when there is no checkpoint yet. */
@@ -11,6 +11,8 @@ export interface SyncOptions {
    * Also the distance from the head within which every log's block hash is checked against its header.
    */
   reorgDepth: number;
+  /** Turns a log into a row. Defaults to the PoolManager decoder; main adds Uniswap v3 on top. */
+  decode?: (log: RawLog, blockTime: bigint) => Decoded;
 }
 
 export interface SyncResult {
@@ -61,20 +63,24 @@ export async function syncStep(chain: ChainReader, store: Store, opts: SyncOptio
 
   const pools: PoolRow[] = [];
   const events: PoolEventRow[] = [];
+  const inits: PoolInit[] = [];
+  const decode = opts.decode ?? decodeLog;
   for (const log of logs) {
     const header = headers.get(log.blockNumber);
     if (header && header.hash.toLowerCase() !== log.blockHash.toLowerCase()) {
       // The chain moved between the two calls. Write nothing; the next step re-reads this range.
       return { status: 'advanced', checkpoint, pools: 0, events: 0 };
     }
-    const decoded = decodeLog(log, header ? header.timestamp : times.get(log.blockNumber)!);
+    const decoded = decode(log, header ? header.timestamp : times.get(log.blockNumber)!);
     if (decoded?.type === 'pool') pools.push(decoded.row);
     else if (decoded?.type === 'event') events.push(decoded.row);
+    else if (decoded?.type === 'init') inits.push(decoded.row);
   }
 
   const batch: Batch = {
     pools,
     events,
+    inits,
     blocks: [...headers.values()].sort((a, b) => (a.number < b.number ? -1 : 1)),
     checkpoint: { blockNumber: last.number, blockHash: last.hash },
   };
