@@ -1,3 +1,4 @@
+import { AutoRefresh } from "@/components/terminal/AutoRefresh";
 import { RemoveLiquidity } from "@/components/terminal/RemoveLiquidity";
 import { actionsEnabled } from "@/lib/terminal/actions";
 import { CollectButton } from "@/components/terminal/CollectButton";
@@ -24,7 +25,7 @@ export default async function PositionsPage({ searchParams }: { searchParams: Pr
   const unpriced = result?.positions.filter((p) => p.valueUsd === null).length ?? 0;
   return (
     <>
-      <h1 className="t-h1">Positions <span className="t-badge">beta</span></h1>
+      <div className="t-headrow"><h1 className="t-h1">Positions <span className="t-badge">beta</span></h1>{result && <AutoRefresh seconds={30} />}</div>
       <p className="t-lead">Uniswap v4 liquidity positions held by a wallet on Elysium.{COLLECT_ENABLED ? " Viewing is read-only; collecting fees or removing liquidity asks your wallet to confirm a transaction." : " Read-only: this page never asks for a signature or sends a transaction."}</p>
       <form className="t-owner" action="/terminal/positions" method="get">
         <label className="sr" htmlFor="owner">Wallet address</label>

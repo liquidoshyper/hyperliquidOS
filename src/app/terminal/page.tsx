@@ -24,7 +24,7 @@ export default async function MarketsPage({ searchParams }: { searchParams: Prom
       <div className="t-tiles five">
         <Tile label="TVL, reference side" value={usd(o.tvlRefUsd)} note="USDC, HYPE and WHYPE held in pools" />
         <Tile label="Volume, 24h" value={usd(o.volumeUsd24h)} note="At current prices" />
-        <Tile label="Swaps, 24h" value={o.swaps24h.toLocaleString("en-US")} />
+        <Tile label="Swaps, 24h" value={o.swaps24h.toLocaleString("en-US")} note="Per hour, last 24 hours with trades" spark={activity.slice(-24).map((a) => a.swaps)} />
         <Tile label="Pools" value={o.pools.toLocaleString("en-US")} note={`${o.tokens.toLocaleString("en-US")} tokens`} />
         <Tile label="HYPE" value={usd(o.hypeUsd, { compact: false })} note="From the deepest hook-free HYPE/USDC pool" />
       </div>

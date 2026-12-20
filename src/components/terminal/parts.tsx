@@ -19,22 +19,32 @@ export function PairName({ pool }: { pool: Pick<PoolRow, "token0" | "token1"> })
   return <span className="t-pair"><TokenName token={pool.token0} /><span className="t-slash">/</span><TokenName token={pool.token1} /></span>;
 }
 
-export function PoolTable({ rows, empty }: { rows: PoolRow[]; empty: string }) {
+/** A right-aligned figure with a bar behind it showing its share of the largest value in the table. */
+export function BarCell({ value, max, children }: { value: number | null; max: number; children: React.ReactNode }) {
+  const pct = value !== null && max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
+  return <td className="r t-barcell">{pct > 0 && <span className="t-bar" aria-hidden="true" style={{ width: `${pct}%` }} />}<span className="t-barval">{children}</span></td>;
+}
+
+export const maxOf = (vs: (number | null)[]) => vs.reduce<number>((m, v) => (v !== null && v > m ? v : m), 0);
+
+export function PoolTable({ rows, empty, start = 1 }: { rows: PoolRow[]; empty: string; start?: number }) {
   if (!rows.length) return <p className="t-empty">{empty}</p>;
+  const maxTvl = maxOf(rows.map((p) => p.tvlRefUsd)), maxVol = maxOf(rows.map((p) => p.volumeUsd24h)), maxSwaps = maxOf(rows.map((p) => p.swaps24h));
   return (
     <div className="t-table-wrap">
-      <table className="t-table">
+      <table className="t-table ranked">
         <thead>
-          <tr><th scope="col">Pool</th><th scope="col">Fee</th><th scope="col" className="r">TVL (reference side)</th><th scope="col" className="r">Volume 24h</th><th scope="col" className="r">Swaps 24h</th><th scope="col" className="r">Created</th></tr>
+          <tr><th scope="col" className="t-rank">#</th><th scope="col">Pool</th><th scope="col">Fee</th><th scope="col" className="r">TVL (reference side)</th><th scope="col" className="r">Volume 24h</th><th scope="col" className="r">Swaps 24h</th><th scope="col" className="r">Created</th></tr>
         </thead>
         <tbody>
-          {rows.map((p) => (
-            <tr key={p.poolId}>
+          {rows.map((p, i) => (
+            <tr key={p.poolId} style={{ "--i": Math.min(i, 14) } as React.CSSProperties}>
+              <td className="t-rank">{start + i}</td>
               <td><a className="t-rowlink" href={`/terminal/pools/${p.poolId}`}><PairName pool={p} /></a><span className={`t-badge ${p.protocol}`}>{p.protocol}</span>{p.hooks !== ZERO_ADDRESS && <span className="t-badge hook" title={`Hook ${p.hooks}`}>hook</span>}</td>
               <td>{feeLabel(p.fee)}</td>
-              <td className="r">{usd(p.tvlRefUsd)}</td>
-              <td className="r">{usd(p.volumeUsd24h)}</td>
-              <td className="r">{p.swaps24h.toLocaleString("en-US")}</td>
+              <BarCell value={p.tvlRefUsd} max={maxTvl}>{usd(p.tvlRefUsd)}</BarCell>
+              <BarCell value={p.volumeUsd24h} max={maxVol}>{usd(p.volumeUsd24h)}</BarCell>
+              <BarCell value={p.swaps24h} max={maxSwaps}>{p.swaps24h.toLocaleString("en-US")}</BarCell>
               <td className="r">{ago(p.createdAt)}</td>
             </tr>
           ))}
@@ -65,6 +75,19 @@ export function Pager({ base, page, hasMore }: { base: string; page: number; has
   );
 }
 
-export function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
-  return <div className="t-tile"><div className="t-tile-label">{label}</div><div className="t-tile-value">{value}</div>{note && <div className="t-tile-note">{note}</div>}</div>;
+/** A stat tile. `spark` adds a row of mini columns under the value: recent history, newest on the right. */
+export function Tile({ label, value, note, spark }: { label: string; value: string; note?: string; spark?: number[] }) {
+  const max = spark?.length ? Math.max(...spark, 0) : 0;
+  return (
+    <div className="t-tile">
+      <div className="t-tile-label">{label}</div>
+      <div className="t-tile-value">{value}</div>
+      {note && <div className="t-tile-note">{note}</div>}
+      {spark && spark.length > 1 && max > 0 && (
+        <div className="t-spark" aria-hidden="true">
+          {spark.map((v, i) => <i key={i} style={{ height: `${Math.max(6, (v / max) * 100)}%`, "--i": i } as React.CSSProperties} />)}
+        </div>
+      )}
+    </div>
+  );
 }
