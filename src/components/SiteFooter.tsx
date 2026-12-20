@@ -9,7 +9,7 @@ export function SiteFooter() {
         <p className="fine-l">© 2026 HYLQ</p>
       </div>
       <nav className="footer-r" aria-label="Footer">
-        <a href="/#modules">Modules</a><a href="/#how">How it works</a><a href="/#whitelist">Whitelist</a><a href="/app">App</a>
+        <a href="/terminal">Terminal</a><a href="/terminal/pools">Pools</a><a href="/terminal/tokens">Tokens</a><a href="/terminal/methodology">Methodology</a>
         <a href="https://x.com/hylqfi" target="_blank" rel="noopener noreferrer">X</a>
       </nav>
     </footer>

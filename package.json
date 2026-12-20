@@ -12,6 +12,7 @@
     "node": ">=20"
   },
   "dependencies": {
+    "motion": "^15.0.3",
     "next": "^16.5.0",
     "postgres": "^4.2.0",
     "react": "^19.3.1",
