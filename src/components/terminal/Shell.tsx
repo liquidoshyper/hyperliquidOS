@@ -48,6 +48,7 @@ export function Shell({ status, children }: { status: Status; children: React.Re
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.4" /><path d="M10.5 10.5 14 14" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
           <input id="sh-q" name="q" type="search" placeholder="Symbol, address, pool id" maxLength={80} autoComplete="off" />
         </form>
+        <span className="sh-wallet-m"><ConnectWallet compact /></span>
         <nav className="sh-nav" aria-label="Terminal">
           {NAV.map((n) => (
             <a key={n.href} href={n.href} aria-current={n === active ? "page" : undefined}><Icon d={n.icon} />{n.label}</a>

@@ -455,3 +455,11 @@ button:disabled { opacity: .55; cursor: wait; }
 .cw-off { border: 0; background: none; color: var(--subtle); font: inherit; font-size: 13px; cursor: pointer; text-decoration: underline; min-height: 44px; }
 .sh-wallet { margin-left: auto; } .sh-wallet + .sh-x { margin-left: 0; } .sh-wallet .t-btn { min-height: 40px; padding: 0 14px; font-size: 13px; }
 @media (max-width: 900px) { .sh-wallet .cw-off { display: none; } }
+.sh-wallet-m { display: none; }
+@media (max-width: 900px) {
+  .sh-wallet { display: none; }
+  .sh-wallet-m { display: inline-flex; flex: none; }
+  .sh-wallet-m .t-btn { min-height: 44px; padding: 0 12px; font-size: 13px; white-space: nowrap; }
+  .sh-wallet-m .cw-off { display: none; }
+  .sh-jump { flex: 1 1 70px; min-width: 0; } .sh-jump input { min-width: 0; text-overflow: ellipsis; }
+}
