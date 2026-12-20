@@ -1,7 +1,9 @@
 import { notFound } from "next/navigation";
 import { HourChart } from "@/components/terminal/HourChart";
+import { LiquidityChart } from "@/components/terminal/LiquidityChart";
 import { PairName, Tile } from "@/components/terminal/parts";
 import { getPool } from "@/lib/terminal/data";
+import { liquidityBins } from "@/lib/terminal/liquidity";
 import { ago, EXPLORER, feeLabel, fromRaw, num, priceAtTick, REFERENCE_TOKENS, short, usd, ZERO_ADDRESS } from "@/lib/terminal/format";
 
 export const dynamic = "force-dynamic";
@@ -29,6 +31,12 @@ export default async function PoolPage({ params }: { params: Promise<{ id: strin
     const a = fromRaw(side === 0 ? h.volume0 : h.volume1, sideDecimals);
     return a === null ? [] : [{ t: h.hour, v: a * sidePrice }];
   });
+  // Liquidity by price band, shown in the same quote direction as the price above.
+  const dist = p.tick !== null && t0.decimals !== null && t1.decimals !== null
+    ? liquidityBins(p.ticks, p.tick, { decimals0: t0.decimals, decimals1: t1.decimals, price0Usd: p.price0Usd, price1Usd: p.price1Usd, tickSpacing: p.tickSpacing })
+    : { bins: [], inUsd: false };
+  const bars = dist.bins.map((b) => (invert ? { from: 1 / b.priceUpper, to: 1 / b.priceLower, value: b.value, current: b.current } : { from: b.priceLower, to: b.priceUpper, value: b.value, current: b.current }));
+  if (invert) bars.reverse();
   const amt = (raw: string | null, d: number | null) => { const v = fromRaw(raw, d); return v === null ? "–" : num(Math.abs(v), 4); };
   return (
     <>
@@ -52,6 +60,10 @@ export default async function PoolPage({ params }: { params: Promise<{ id: strin
       <section className="t-section">
         <div className="t-section-head"><h2>Volume per hour</h2><span className="t-muted">USD at the current price</span></div>
         <HourChart points={volumePoints} kind="columns" format="usd" label="Hourly swap volume in USD at the current price" />
+      </section>
+      <section className="t-section">
+        <div className="t-section-head"><h2>Liquidity by price</h2><span className="t-muted">{dist.inUsd ? "USD at current prices" : "Liquidity units"}, within 100x of the current price{p.ticksTruncated ? ", first 4,000 ticks only" : ""}</span></div>
+        <LiquidityChart bars={bars} usd={dist.inUsd} unit={`${quote.symbol || "token"} per ${base.symbol || "token"}`} />
       </section>
       <section className="t-section">
         <div className="t-section-head"><h2>Liquidity held</h2></div>
