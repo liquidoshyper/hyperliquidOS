@@ -4,6 +4,7 @@ import { loadConfig } from './config.js';
 import { rebuildHourly } from './metrics.js';
 import { migrate } from './migrate.js';
 import { PgStore } from './pg-store.js';
+import { syncPositionsStep } from './positions.js';
 import { makeClient, rpcReader } from './rpc.js';
 import { refreshPoolState, refreshPrices, syncTokens } from './state.js';
 import {
@@ -24,6 +25,19 @@ const chain = rpcReader(client, ELYSIUM.poolManager);
 
 let stopping = false;
 for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => (stopping = true));
+
+// Position ownership is read by its own loop, so it never holds the pool sync back.
+const positionsLoop = (async () => {
+  while (!stopping) {
+    try {
+      const more = await syncPositionsStep(sql, client, cfg.chainId, { startBlock: cfg.startBlock, range: 5_000n, lag: 3_000n });
+      if (!more) await new Promise((res) => setTimeout(res, 15_000));
+    } catch (err) {
+      console.error('positions step failed, retrying:', err instanceof Error ? err.message : err);
+      await new Promise((res) => setTimeout(res, 5_000));
+    }
+  }
+})();
 
 let lastLog = 0;
 // Hourly aggregates are stale from this time on (unix seconds) and get rebuilt at most every 30 s.
@@ -104,4 +118,5 @@ while (!stopping) {
   }
 }
 if (staleFrom !== null) await rebuildHourly(sql, cfg.chainId, new Date(Number(staleFrom) * 1000));
+await positionsLoop;
 await sql.end();
