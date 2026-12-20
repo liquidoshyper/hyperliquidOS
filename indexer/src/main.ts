@@ -11,6 +11,9 @@ import {
   clearProgress, getProgress, refreshPoolTvl, refreshTokenStats, refreshVolume24h, revaluePools, setProgress, touchedPools,
 } from './stats.js';
 import { syncStep } from './sync.js';
+import { decodeLog } from './decode.js';
+import type { RawLog } from './types.js';
+import { readV3Logs, V3Registry, v3CatchUp, v3Decoder } from './v3.js';
 
 const cfg = loadConfig();
 const sql = postgres(cfg.databaseUrl, { onnotice: () => {} });
@@ -21,7 +24,15 @@ if (chainId !== cfg.chainId) throw new Error(`RPC is chain ${chainId}, expected 
 
 await migrate(sql);
 const store = new PgStore(sql, cfg.chainId);
-const chain = rpcReader(client, ELYSIUM.poolManager);
+// Uniswap v3 rides along with v4: same block ranges, same tables, pool id = pool address.
+const v3 = await V3Registry.load(sql, cfg.chainId);
+const catchUp = await v3CatchUp(sql, client, store, cfg.chainId, v3, ELYSIUM.v3Factory, cfg.startBlock);
+const v3Found = await catchUp.pools();
+console.log(`v3: ${v3.fees.size} pools known${v3Found ? `, ${v3Found} added from history` : ''}`);
+const decodeV3 = v3Decoder(v3, ELYSIUM.v3Factory);
+const poolManager = ELYSIUM.poolManager.toLowerCase();
+const decode = (log: RawLog, t: bigint) => (log.address.toLowerCase() === poolManager ? decodeLog(log, t) : decodeV3(log, t));
+const chain = rpcReader(client, ELYSIUM.poolManager, (a, b) => readV3Logs(client, ELYSIUM.v3Factory, a, b));
 
 let stopping = false;
 for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => (stopping = true));
@@ -48,6 +59,26 @@ const positionsLoop = (async () => {
   }
 })();
 
+// v3 events behind the main checkpoint are filled in by their own loop. When it finishes, pool state and
+// hourly aggregates are rebuilt once, because those events are older than what the main loop watches.
+let v3Done = false;
+const v3Loop = (async () => {
+  let range = 10_000n;
+  let worked = false;
+  while (!stopping) {
+    try {
+      if (!(await catchUp.eventsStep(range))) break;
+      worked = true;
+      range = grow(range, 10_000n);
+    } catch (err) {
+      range = shrink(range);
+      console.error(`v3 catch-up step failed, retrying with ${range} blocks:`, err instanceof Error ? err.message.split('\n')[0] : err);
+      await new Promise((res) => setTimeout(res, 5_000));
+    }
+  }
+  if (worked && !stopping) { v3Done = true; console.log('v3: catch-up finished'); }
+})();
+
 let lastLog = 0;
 // Hourly aggregates are stale from this time on (unix seconds) and get rebuilt at most every 30 s.
 // On start, redo the newest stored hour onwards: a previous run may have stopped before its last rebuild.
@@ -66,7 +97,13 @@ let lastRevalue = 0;
 const markStale = (t: bigint) => (staleFrom = staleFrom === null || t < staleFrom ? t : staleFrom);
 while (!stopping) {
   try {
-    const r = await syncStep(chain, store, { ...cfg, logRange });
+    const r = await syncStep(chain, store, { ...cfg, logRange, decode });
+    if (v3Done) {
+      v3Done = false;
+      stateBlock = undefined;
+      lastDerived = 0;
+      markStale(0n);
+    }
     logRange = grow(logRange, cfg.logRange);
     if (r.firstSwapTime !== undefined) markStale(r.firstSwapTime);
     if (r.status === 'rolled_back') {
@@ -130,4 +167,5 @@ while (!stopping) {
 }
 if (staleFrom !== null) await rebuildHourly(sql, cfg.chainId, new Date(Number(staleFrom) * 1000));
 await positionsLoop;
+await v3Loop;
 await sql.end();

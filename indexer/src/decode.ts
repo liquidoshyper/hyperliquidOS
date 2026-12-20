@@ -1,12 +1,13 @@
 import { decodeEventLog } from 'viem';
 import { poolManagerEvents } from './abi.js';
-import type { Hex, PoolEventRow, PoolRow, RawLog } from './types.js';
+import type { Hex, PoolEventRow, PoolInit, PoolRow, RawLog } from './types.js';
 
 const lower = (h: string) => h.toLowerCase() as Hex;
 
 export type Decoded =
   | { type: 'pool'; row: PoolRow }
   | { type: 'event'; row: PoolEventRow }
+  | { type: 'init'; row: PoolInit }
   | null;
 
 /** Turn one PoolManager log into a row. Unknown events return null. */
