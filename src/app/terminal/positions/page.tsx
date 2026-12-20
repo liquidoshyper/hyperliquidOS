@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { CollectButton } from "@/components/terminal/CollectButton";
 import { PairName, Tile } from "@/components/terminal/parts";
 import { WalletButton } from "@/components/terminal/WalletButton";
@@ -6,11 +7,15 @@ import { listPositions } from "@/lib/terminal/positions";
 
 export const dynamic = "force-dynamic";
 // Collecting sends a transaction from the visitor's wallet, so it stays off until this is switched on deliberately.
-const COLLECT_ENABLED = process.env.COLLECT_FEES_ENABLED === "1";
+const COLLECT_FLAG = process.env.COLLECT_FEES_ENABLED === "1";
+// Netlify deploy previews of this site also show it, so it can be tried with a real wallet before hylq.fi gets it.
+const PREVIEW_HOST = /^deploy-preview-\d+--hyperliquidos\.netlify\.app$/;
 export const metadata = { title: "HYLQ Terminal — Positions" };
 
 export default async function PositionsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
+  const host = ((await headers()).get("x-forwarded-host") ?? (await headers()).get("host") ?? "").toLowerCase();
+  const COLLECT_ENABLED = COLLECT_FLAG || PREVIEW_HOST.test(host);
   const owner = ((Array.isArray(sp.owner) ? sp.owner[0] : sp.owner) ?? "").trim().toLowerCase();
   const valid = /^0x[0-9a-f]{40}$/.test(owner);
   const result = valid ? await listPositions(owner) : null;
