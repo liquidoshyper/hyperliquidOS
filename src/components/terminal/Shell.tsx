@@ -2,6 +2,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { usePathname } from "next/navigation";
 import type { Status } from "@/lib/terminal/data";
+import { ConnectWallet } from "./ConnectWallet";
 
 const I = {
   markets: "M2 13h3V7H2zm4.5 0h3V3h-3zm4.5 0h3V9h-3z",
@@ -66,6 +67,7 @@ export function Shell({ status, children }: { status: Status; children: React.Re
         <header className="sh-top">
           <div className="sh-crumb"><a href="/terminal">Terminal</a><span>/</span><strong>{active.label}</strong></div>
           <span className={`sh-pill ${state}`} role="status"><i aria-hidden="true" />{stateText}{status.ready && status.lagSeconds !== null ? ` · updated ${ageText(status.lagSeconds)}` : ""}</span>
+          <span className="sh-wallet"><ConnectWallet compact /></span>
           <a className="sh-x" href="https://x.com/hylqfi" target="_blank" rel="noopener noreferrer">@hylqfi</a>
         </header>
         {status.ready && !status.statsReady && <div className="sh-banner" role="status">The indexer is still reading Elysium&apos;s history. TVL and volume appear once it reaches the newest block.</div>}

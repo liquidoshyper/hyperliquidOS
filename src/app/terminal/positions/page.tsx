@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { CollectButton } from "@/components/terminal/CollectButton";
 import { PairName, Tile } from "@/components/terminal/parts";
-import { WalletButton } from "@/components/terminal/WalletButton";
+import { ConnectWallet } from "@/components/terminal/ConnectWallet";
 import { feeLabel, num, priceAtTick, REFERENCE_TOKENS, short, usd, ZERO_ADDRESS } from "@/lib/terminal/format";
 import { listPositions } from "@/lib/terminal/positions";
 
@@ -35,7 +35,7 @@ export default async function PositionsPage({ searchParams }: { searchParams: Pr
         <label className="sr" htmlFor="owner">Wallet address</label>
         <input id="owner" name="owner" type="text" inputMode="text" placeholder="0x… wallet address" defaultValue={owner} maxLength={42} spellCheck={false} autoComplete="off" />
         <button type="submit" className="t-btn">Show positions</button>
-        <WalletButton />
+        <ConnectWallet compact />
       </form>
       {owner && !valid && <p className="t-note">That is not a wallet address. It should start with 0x and have 40 more characters.</p>}
       {result && (
