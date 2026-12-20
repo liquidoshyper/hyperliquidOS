@@ -1,0 +1,122 @@
+"use client";
+import { useRef, useState } from "react";
+import { decodeFunctionResult, encodeFunctionData, formatUnits, parseUnits } from "viem";
+import { POSITION_MANAGER } from "@/lib/terminal/collect";
+import { EXPLORER, short } from "@/lib/terminal/format";
+import { alignTick, amountsForLiquidity, buildApprovals, buildMint, erc20Abi, type Hex, liquidityForAmounts, PERMIT2, permit2Abi, type PoolKey, STATE_VIEW, stateViewAbi, type Tx } from "@/lib/terminal/liquidity-tx";
+import { dryRun, type Eth, mined, readCall, sendTx, session } from "@/lib/terminal/wallet";
+
+const NATIVE = "0x0000000000000000000000000000000000000000";
+const RANGES = [{ label: "Full range", pct: 0 }, { label: "±50%", pct: 50 }, { label: "±20%", pct: 20 }, { label: "±10%", pct: 10 }];
+const SLIPPAGE_BPS = 100n; // the pool may take up to 1% more than quoted if the price moves before mining
+
+interface Plan { from: Hex; eth: Eth; steps: { label: string; tx: Tx }[]; need0: bigint; need1: bigint; max0: bigint; max1: bigint; lo: number; hi: number }
+type Token = { address: string; symbol: string; decimals: number };
+
+/** Opens a new Uniswap v4 position in this pool from the visitor's wallet. Every transaction is previewed before the wallet is asked. */
+export function AddLiquidity({ poolId, poolKey, token0, token1 }: { poolId: string; poolKey: PoolKey; token0: Token; token1: Token }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [range, setRange] = useState(0);
+  const [side, setSide] = useState<0 | 1>(0);
+  const [amount, setAmount] = useState("");
+  const [plan, setPlan] = useState<Plan | null>(null);
+  const [done, setDone] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [hash, setHash] = useState("");
+  const fmt = (v: bigint, t: Token) => Number(formatUnits(v, t.decimals)).toLocaleString("en-US", { maximumSignificantDigits: 6 });
+  const reset = () => { setPlan(null); setDone(0); setMsg(""); setHash(""); };
+
+  async function quote() {
+    reset(); setBusy(true);
+    try {
+      const tok = side === 0 ? token0 : token1;
+      let want: bigint;
+      try { want = parseUnits(amount.trim().replace(",", "."), tok.decimals); } catch { throw new Error("Enter an amount as a number."); }
+      if (want <= 0n) throw new Error("Enter an amount above zero.");
+      const { eth, from } = await session();
+      const slot = decodeFunctionResult({ abi: stateViewAbi, functionName: "getSlot0", data: await readCall(eth, STATE_VIEW, encodeFunctionData({ abi: stateViewAbi, functionName: "getSlot0", args: [poolId as Hex] })) });
+      const sqrtP = slot[0], tick = slot[1];
+      if (sqrtP === 0n) throw new Error("This pool is not initialised.");
+      const pct = RANGES[range].pct, sp = poolKey.tickSpacing;
+      const lo = pct ? alignTick(tick + Math.round(Math.log(1 - pct / 100) / Math.log(1.0001)), sp) : alignTick(-887272, sp);
+      const hi = pct ? alignTick(tick + Math.round(Math.log(1 + pct / 100) / Math.log(1.0001)), sp, true) : alignTick(887272, sp);
+      const HUGE = 1n << 120n;
+      const liquidity = liquidityForAmounts(sqrtP, lo, hi, side === 0 ? want : HUGE, side === 1 ? want : HUGE);
+      if (liquidity <= 0n) throw new Error("That amount is too small for this range.");
+      const need = amountsForLiquidity(sqrtP, lo, hi, liquidity);
+      const max0 = need.amount0 + (need.amount0 * SLIPPAGE_BPS) / 10_000n + 1n, max1 = need.amount1 + (need.amount1 * SLIPPAGE_BPS) / 10_000n + 1n;
+      const steps: Plan["steps"] = [];
+      const expiry = Math.floor(Date.now() / 1000) + 1800;
+      for (const [t, max] of [[token0, max0], [token1, max1]] as const) {
+        const native = t.address.toLowerCase() === NATIVE;
+        const bal = native
+          ? BigInt((await eth.request({ method: "eth_getBalance", params: [from, "latest"] })) as string)
+          : decodeFunctionResult({ abi: erc20Abi, functionName: "balanceOf", data: await readCall(eth, t.address, encodeFunctionData({ abi: erc20Abi, functionName: "balanceOf", args: [from] })) });
+        if (bal < max) throw new Error(`Not enough ${t.symbol}: this needs up to ${fmt(max, t)} and the wallet holds ${fmt(bal, t)}.`);
+        if (native || max === 0n) continue;
+        const ap = buildApprovals(t.address as Hex, max, expiry);
+        const a1 = decodeFunctionResult({ abi: erc20Abi, functionName: "allowance", data: await readCall(eth, t.address, encodeFunctionData({ abi: erc20Abi, functionName: "allowance", args: [from, PERMIT2] })) });
+        if (a1 < max) steps.push({ label: `Allow Permit2 to move up to ${fmt(max, t)} ${t.symbol}`, tx: ap.erc20 });
+        const a2 = decodeFunctionResult({ abi: permit2Abi, functionName: "allowance", data: await readCall(eth, PERMIT2, encodeFunctionData({ abi: permit2Abi, functionName: "allowance", args: [from, t.address as Hex, POSITION_MANAGER] })) });
+        if (a2[0] < max || a2[1] < Math.floor(Date.now() / 1000) + 300) steps.push({ label: `Allow the PositionManager to use that ${t.symbol} for 30 minutes`, tx: ap.permit2 });
+      }
+      steps.push({ label: "Add liquidity", tx: buildMint({ key: poolKey, tickLower: lo, tickUpper: hi, liquidity, amount0Max: max0, amount1Max: max1, owner: from, deadline: BigInt(Math.floor(Date.now() / 1000) + 900) }) });
+      setPlan({ from, eth, steps, need0: need.amount0, need1: need.amount1, max0, max1, lo, hi });
+    } catch (e) { setMsg(e instanceof Error ? e.message : "Something went wrong. Nothing was sent."); }
+    finally { setBusy(false); }
+  }
+
+  async function next() {
+    if (!plan) return;
+    const step = plan.steps[done];
+    setBusy(true); setMsg("");
+    try {
+      // Dry run each step right before it is sent; a failing step never reaches the wallet.
+      if (!(await dryRun(plan.eth, plan.from, step.tx))) throw new Error("The dry run failed, so nothing was sent. The price may have moved: quote again.");
+      let h: string;
+      try { h = await sendTx(plan.eth, plan.from, step.tx); } catch { throw new Error("The transaction was not sent."); }
+      setMsg("Waiting for the transaction to be mined…");
+      if (!(await mined(plan.eth, h))) throw new Error("The transaction failed or was not mined in time. Check your wallet.");
+      setMsg(""); setHash(h); setDone(done + 1);
+    } catch (e) { setMsg(e instanceof Error ? e.message : "Something went wrong."); }
+    finally { setBusy(false); }
+  }
+
+  const finished = plan !== null && done >= plan.steps.length;
+  return (
+    <>
+      <button type="button" className="t-btn" onClick={() => dialog.current?.showModal()}>Add liquidity</button>
+      <dialog ref={dialog} className="cw al" aria-label="Add liquidity" onClick={(e) => { if (e.target === dialog.current) dialog.current?.close(); }}>
+        <div className="cw-box">
+          <div className="cw-head"><h2>Add liquidity</h2><button type="button" className="cw-x" aria-label="Close" onClick={() => dialog.current?.close()}>×</button></div>
+          <p className="cw-lead">{token0.symbol} / {token1.symbol} on Uniswap v4. Your wallet confirms every step.</p>
+          <fieldset className="al-set" disabled={busy || (plan !== null && done > 0)}>
+            <legend>Price range</legend>
+            <div className="al-seg">{RANGES.map((r, i) => <button key={r.label} type="button" aria-pressed={range === i} onClick={() => { setRange(i); reset(); }}>{r.label}</button>)}</div>
+            <legend>Amount</legend>
+            <div className="al-amt">
+              <input type="text" inputMode="decimal" placeholder="0.0" aria-label="Amount to deposit" value={amount} maxLength={40} onChange={(e) => { setAmount(e.target.value); reset(); }} />
+              <div className="al-seg">{[token0, token1].map((t, i) => <button key={i} type="button" aria-pressed={side === i} onClick={() => { setSide(i as 0 | 1); reset(); }}>{t.symbol}</button>)}</div>
+            </div>
+          </fieldset>
+          {!plan && <button type="button" className="t-btn al-go" disabled={busy || !amount.trim()} onClick={quote}>{busy ? "Checking…" : "Preview"}</button>}
+          {plan && (
+            <div className="al-plan">
+              <dl>
+                <div><dt>You deposit about</dt><dd>{fmt(plan.need0, token0)} {token0.symbol} + {fmt(plan.need1, token1)} {token1.symbol}</dd></div>
+                <div><dt>At most (1% price room)</dt><dd>{fmt(plan.max0, token0)} {token0.symbol} + {fmt(plan.max1, token1)} {token1.symbol}</dd></div>
+                <div><dt>Position goes to</dt><dd>{short(plan.from)}</dd></div>
+              </dl>
+              <ol>{plan.steps.map((s, i) => <li key={i} className={i < done ? "ok" : i === done ? "now" : ""}>{s.label}</li>)}</ol>
+              {finished
+                ? <p className="al-done" role="status">Liquidity added. <a href={`${EXPLORER}/tx/${hash}`} target="_blank" rel="noreferrer">View transaction</a></p>
+                : <button type="button" className="t-btn al-go" disabled={busy} onClick={next}>{busy ? "Working…" : `Step ${done + 1} of ${plan.steps.length}: confirm in wallet`}</button>}
+            </div>
+          )}
+          <p className="cw-msg" role="status">{msg}</p>
+        </div>
+      </dialog>
+    </>
+  );
+}

@@ -1,4 +1,5 @@
-import { headers } from "next/headers";
+import { RemoveLiquidity } from "@/components/terminal/RemoveLiquidity";
+import { actionsEnabled } from "@/lib/terminal/actions";
 import { CollectButton } from "@/components/terminal/CollectButton";
 import { PairName, Tile } from "@/components/terminal/parts";
 import { ConnectWallet } from "@/components/terminal/ConnectWallet";
@@ -6,16 +7,10 @@ import { feeLabel, num, priceAtTick, REFERENCE_TOKENS, short, usd, ZERO_ADDRESS 
 import { listPositions } from "@/lib/terminal/positions";
 
 export const dynamic = "force-dynamic";
-// Collecting sends a transaction from the visitor's wallet, so it stays off until this is switched on deliberately.
-const COLLECT_FLAG = process.env.COLLECT_FEES_ENABLED === "1";
-// Netlify deploy previews of this site also show it, so it can be tried with a real wallet before hylq.fi gets it.
-const PREVIEW_HOST = /^deploy-preview-\d+--hyperliquidos\.netlify\.app$/;
-export const metadata = { title: "HYLQ Terminal — Positions" };
-
 export default async function PositionsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
-  const host = ((await headers()).get("x-forwarded-host") ?? (await headers()).get("host") ?? "").toLowerCase();
-  const COLLECT_ENABLED = COLLECT_FLAG || PREVIEW_HOST.test(host);
+  // Wallet transactions switch on once the indexer has caught up (or on a deploy preview).
+  const COLLECT_ENABLED = await actionsEnabled();
   const owner = ((Array.isArray(sp.owner) ? sp.owner[0] : sp.owner) ?? "").trim().toLowerCase();
   const valid = /^0x[0-9a-f]{40}$/.test(owner);
   const result = valid ? await listPositions(owner) : null;
@@ -30,7 +25,7 @@ export default async function PositionsPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <h1 className="t-h1">Positions <span className="t-badge">beta</span></h1>
-      <p className="t-lead">Uniswap v4 liquidity positions held by a wallet on Elysium.{COLLECT_ENABLED ? " Viewing is read-only; collecting fees asks your wallet to confirm one transaction." : " Read-only: this page never asks for a signature or sends a transaction."}</p>
+      <p className="t-lead">Uniswap v4 liquidity positions held by a wallet on Elysium.{COLLECT_ENABLED ? " Viewing is read-only; collecting fees or removing liquidity asks your wallet to confirm a transaction." : " Read-only: this page never asks for a signature or sends a transaction."}</p>
       <form className="t-owner" action="/terminal/positions" method="get">
         <label className="sr" htmlFor="owner">Wallet address</label>
         <input id="owner" name="owner" type="text" inputMode="text" placeholder="0x… wallet address" defaultValue={owner} maxLength={42} spellCheck={false} autoComplete="off" />
@@ -73,6 +68,10 @@ export default async function PositionsPage({ searchParams }: { searchParams: Pr
                       <td className="r">{p.fees0 === null ? "–" : <>{num(p.fees0, 6)} {s0}<div className="t-sub">{num(p.fees1, 6)} {s1}{p.feesUsd !== null ? ` · ${usd(p.feesUsd)}` : ""}</div></>}
                         {COLLECT_ENABLED && p.hooks === ZERO_ADDRESS && ((p.fees0 ?? 0) > 0 || (p.fees1 ?? 0) > 0) && (
                           <CollectButton tokenId={p.tokenId} owner={owner} currency0={p.token0.address} currency1={p.token1.address} fees={`${num(p.fees0, 6)} ${s0} and ${num(p.fees1, 6)} ${s1}`} />
+                        )}
+                        {COLLECT_ENABLED && p.hooks === ZERO_ADDRESS && p.token0.decimals !== null && p.token1.decimals !== null && (
+                          <RemoveLiquidity tokenId={p.tokenId} owner={owner} poolId={p.poolId} tickLower={p.tickLower} tickUpper={p.tickUpper}
+                            token0={{ address: p.token0.address, symbol: s0, decimals: p.token0.decimals }} token1={{ address: p.token1.address, symbol: s1, decimals: p.token1.decimals }} />
                         )}</td>
                     </tr>
                   );
@@ -82,7 +81,7 @@ export default async function PositionsPage({ searchParams }: { searchParams: Pr
           )}
           <p className="t-foot">
             Ownership is indexed to block {result.indexedTo?.toLocaleString("en-US") ?? "–"}; a position minted after that block does not show yet.
-            {result.truncated ? " Showing the 100 newest position NFTs." : ""} Only positions made through the Uniswap v4 PositionManager are listed. {COLLECT_ENABLED ? "Fees can be collected for pools without a hook; rebalancing is not available yet." : "Collecting fees and rebalancing are not available yet."}
+            {result.truncated ? " Showing the 100 newest position NFTs." : ""} Only positions made through the Uniswap v4 PositionManager are listed. {COLLECT_ENABLED ? "Fees can be collected and liquidity removed for pools without a hook." : "Collecting fees and rebalancing are not available yet."}
           </p>
         </>
       )}

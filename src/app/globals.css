@@ -463,3 +463,18 @@ button:disabled { opacity: .55; cursor: wait; }
   .sh-wallet-m .cw-off { display: none; }
   .sh-jump { flex: 1 1 70px; min-width: 0; } .sh-jump input { min-width: 0; text-overflow: ellipsis; }
 }
+/* Add / remove liquidity dialogs */
+.al-set { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; } .al-set legend { padding: 0; margin: 10px 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--subtle); }
+.al-seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.al-seg button { min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); color: var(--text); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: background .15s ease, border-color .15s ease; }
+.al-seg button[aria-pressed="true"] { background: rgba(0,245,184,.14); border-color: rgba(0,245,184,.6); color: var(--light); }
+.al-amt { display: flex; gap: 8px; flex-wrap: wrap; } .al-amt input { flex: 1 1 120px; min-width: 0; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.04); color: var(--text); font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.al-go { width: 100%; }
+.al-plan dl { margin: 0 0 12px; display: grid; gap: 8px; } .al-plan dl div { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; } .al-plan dt { color: var(--subtle); } .al-plan dd { margin: 0; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.al-plan ol { margin: 0 0 14px; padding: 0; list-style: none; display: grid; gap: 6px; counter-reset: s; }
+.al-plan li { counter-increment: s; display: flex; gap: 10px; align-items: center; font-size: 13.5px; color: var(--subtle); }
+.al-plan li::before { content: counter(s); flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 11.5px; font-weight: 800; border: 1px solid rgba(255,255,255,.2); }
+.al-plan li.now { color: var(--text); } .al-plan li.now::before { border-color: var(--primary); color: var(--primary); }
+.al-plan li.ok { color: var(--muted); } .al-plan li.ok::before { content: "✓"; background: var(--primary); border-color: var(--primary); color: #031014; }
+.al-done { margin: 0; font-weight: 700; color: var(--light); } .al-done a { color: inherit; }
+.t-actions { margin: 0 0 16px; display: flex; gap: 10px; flex-wrap: wrap; }
