@@ -11,6 +11,7 @@
     "test": "tsx --test test/*.test.ts",
     "check-pools": "tsx src/check-pools.ts",
     "rebuild-hourly": "tsx src/rebuild-hourly.ts",
+    "rebuild-stats": "tsx src/rebuild-stats.ts",
     "price-live": "tsx src/price-live.ts"
   },
   "engines": {

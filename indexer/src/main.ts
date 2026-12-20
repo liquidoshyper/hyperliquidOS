@@ -6,6 +6,9 @@ import { migrate } from './migrate.js';
 import { PgStore } from './pg-store.js';
 import { makeClient, rpcReader } from './rpc.js';
 import { refreshPoolState, refreshPrices, syncTokens } from './state.js';
+import {
+  clearProgress, getProgress, refreshPoolTvl, refreshTokenStats, refreshVolume24h, revaluePools, setProgress, touchedPools,
+} from './stats.js';
 import { syncStep } from './sync.js';
 
 const cfg = loadConfig();
@@ -31,6 +34,12 @@ let lastHourly = 0;
 // Pool state is current up to this block; undefined = recompute all pools (first pass after a start).
 let stateBlock: bigint | undefined;
 let lastDerived = 0;
+// Pool statistics (TVL, 24 h volume) are only kept once the indexer has caught up with the chain.
+// `statsQueue` holds pools still to recompute for the pass that ends at `statsTarget`.
+let statsQueue: string[] = [];
+let statsTarget: bigint | undefined;
+let lastVolume = 0;
+let lastRevalue = 0;
 const markStale = (t: bigint) => (staleFrom = staleFrom === null || t < staleFrom ? t : staleFrom);
 while (!stopping) {
   try {
@@ -46,7 +55,12 @@ while (!stopping) {
       lastHourly = Date.now();
     }
     // Derived state: pool price and in-range liquidity, token metadata, USD prices.
-    if (r.status === 'rolled_back') stateBlock = undefined; // recompute every pool after a reorg
+    if (r.status === 'rolled_back') {
+      stateBlock = undefined; // recompute every pool after a reorg
+      statsQueue = [];
+      statsTarget = undefined;
+      await clearProgress(sql, cfg.chainId, 'pool_stats');
+    }
     if (r.checkpoint && r.status !== 'rolled_back' && Date.now() - lastDerived > (r.status === 'synced' ? 5_000 : 30_000)) {
       const upTo = r.checkpoint.blockNumber;
       await refreshPoolState(sql, cfg.chainId, stateBlock);
@@ -54,6 +68,29 @@ while (!stopping) {
       await refreshPrices(sql, cfg.chainId, upTo);
       stateBlock = upTo;
       lastDerived = Date.now();
+    }
+    if (r.status === 'synced' && r.checkpoint && stateBlock !== undefined) {
+      if (!statsQueue.length && statsTarget === undefined) {
+        statsQueue = await touchedPools(sql, cfg.chainId, await getProgress(sql, cfg.chainId, 'pool_stats'));
+        statsTarget = stateBlock;
+      }
+      const started = Date.now();
+      while (statsQueue.length && Date.now() - started < 3_000) {
+        await refreshPoolTvl(sql, cfg.chainId, statsQueue.splice(0, 500));
+      }
+      if (!statsQueue.length && statsTarget !== undefined) {
+        await setProgress(sql, cfg.chainId, 'pool_stats', statsTarget);
+        statsTarget = undefined;
+        if (Date.now() - lastVolume > 30_000) {
+          await refreshVolume24h(sql, cfg.chainId);
+          lastVolume = Date.now();
+        }
+        if (Date.now() - lastRevalue > 600_000) {
+          await revaluePools(sql, cfg.chainId);
+          await refreshTokenStats(sql, cfg.chainId);
+          lastRevalue = Date.now();
+        }
+      }
     }
     if (r.status === 'synced') await new Promise((res) => setTimeout(res, cfg.pollMs));
     if (Date.now() - lastLog > 10_000) {

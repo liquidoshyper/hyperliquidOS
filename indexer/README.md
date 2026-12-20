@@ -82,3 +82,15 @@ full history (about 16 million events by sampling) needs a database in the 10 GB
 ## Not built yet
 
 USD values in the hourly aggregates, the API, and the Terminal pages.
+
+## Pool and token statistics
+
+`sql/004_stats.sql` adds `pool_stats` and `token_stats`, the tables the Terminal lists and ranks by.
+They are only kept once the indexer has caught up with the chain.
+
+- `tvl0`, `tvl1`: token amounts backing all open liquidity, from the tick map at the current price.
+- `tvl_ref_usd`: value of the reference side only (USDC, HYPE, WHYPE). Lists are ranked by this,
+  because a token priced only by its own pool can show any value it likes in `tvl_usd`.
+- `volume_usd_24h`, `fees_usd_24h`, `swaps_24h`: the last 24 hours before the newest indexed block,
+  valued at current prices. Fees a hook takes outside the PoolManager are not visible.
+- `npm run rebuild-stats` recomputes both tables for every pool.
