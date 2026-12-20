@@ -1,9 +1,12 @@
+import { CollectButton } from "@/components/terminal/CollectButton";
 import { PairName, Tile } from "@/components/terminal/parts";
 import { WalletButton } from "@/components/terminal/WalletButton";
 import { feeLabel, num, priceAtTick, REFERENCE_TOKENS, short, usd, ZERO_ADDRESS } from "@/lib/terminal/format";
 import { listPositions } from "@/lib/terminal/positions";
 
 export const dynamic = "force-dynamic";
+// Collecting sends a transaction from the visitor's wallet, so it stays off until this is switched on deliberately.
+const COLLECT_ENABLED = process.env.COLLECT_FEES_ENABLED === "1";
 export const metadata = { title: "HYLQ Terminal — Positions" };
 
 export default async function PositionsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -22,7 +25,7 @@ export default async function PositionsPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <h1 className="t-h1">Positions <span className="t-badge">beta</span></h1>
-      <p className="t-lead">Uniswap v4 liquidity positions held by a wallet on Elysium. Read-only: this page never asks for a signature or sends a transaction.</p>
+      <p className="t-lead">Uniswap v4 liquidity positions held by a wallet on Elysium.{COLLECT_ENABLED ? " Viewing is read-only; collecting fees asks your wallet to confirm one transaction." : " Read-only: this page never asks for a signature or sends a transaction."}</p>
       <form className="t-owner" action="/terminal/positions" method="get">
         <label className="sr" htmlFor="owner">Wallet address</label>
         <input id="owner" name="owner" type="text" inputMode="text" placeholder="0x… wallet address" defaultValue={owner} maxLength={42} spellCheck={false} autoComplete="off" />
@@ -62,7 +65,10 @@ export default async function PositionsPage({ searchParams }: { searchParams: Pr
                       <td>{lo} to {hi}<div className="t-sub">{quote} per {base}</div></td>
                       <td className="r">{num(p.amount0, 4)} {s0}<div className="t-sub">{num(p.amount1, 4)} {s1}</div></td>
                       <td className="r">{usd(p.valueUsd)}</td>
-                      <td className="r">{p.fees0 === null ? "–" : <>{num(p.fees0, 6)} {s0}<div className="t-sub">{num(p.fees1, 6)} {s1}{p.feesUsd !== null ? ` · ${usd(p.feesUsd)}` : ""}</div></>}</td>
+                      <td className="r">{p.fees0 === null ? "–" : <>{num(p.fees0, 6)} {s0}<div className="t-sub">{num(p.fees1, 6)} {s1}{p.feesUsd !== null ? ` · ${usd(p.feesUsd)}` : ""}</div></>}
+                        {COLLECT_ENABLED && p.hooks === ZERO_ADDRESS && ((p.fees0 ?? 0) > 0 || (p.fees1 ?? 0) > 0) && (
+                          <CollectButton tokenId={p.tokenId} owner={owner} currency0={p.token0.address} currency1={p.token1.address} fees={`${num(p.fees0, 6)} ${s0} and ${num(p.fees1, 6)} ${s1}`} />
+                        )}</td>
                     </tr>
                   );
                 })}
@@ -71,7 +77,7 @@ export default async function PositionsPage({ searchParams }: { searchParams: Pr
           )}
           <p className="t-foot">
             Ownership is indexed to block {result.indexedTo?.toLocaleString("en-US") ?? "–"}; a position minted after that block does not show yet.
-            {result.truncated ? " Showing the 100 newest position NFTs." : ""} Only positions made through the Uniswap v4 PositionManager are listed. Collecting fees and rebalancing are not available yet.
+            {result.truncated ? " Showing the 100 newest position NFTs." : ""} Only positions made through the Uniswap v4 PositionManager are listed. {COLLECT_ENABLED ? "Fees can be collected for pools without a hook; rebalancing is not available yet." : "Collecting fees and rebalancing are not available yet."}
           </p>
         </>
       )}

@@ -423,3 +423,7 @@ button:disabled { opacity: .55; cursor: wait; }
 .t-state.out i { background: #F5B800; border-radius: 2px; }
 .t-foot { margin: 16px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--subtle); max-width: 820px; }
 .t-h1 .t-badge { vertical-align: middle; margin-left: 6px; }
+
+.t-collect { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center; text-align: right; }
+.t-collect > div { flex-basis: 100%; }
+.t-btn:disabled { opacity: 0.6; cursor: default; }
