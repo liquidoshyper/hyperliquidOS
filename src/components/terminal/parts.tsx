@@ -30,7 +30,7 @@ export function PoolTable({ rows, empty }: { rows: PoolRow[]; empty: string }) {
         <tbody>
           {rows.map((p) => (
             <tr key={p.poolId}>
-              <td><a className="t-rowlink" href={`/terminal/pools/${p.poolId}`}><PairName pool={p} /></a>{p.hooks !== ZERO_ADDRESS && <span className="t-badge hook" title={`Hook ${p.hooks}`}>hook</span>}</td>
+              <td><a className="t-rowlink" href={`/terminal/pools/${p.poolId}`}><PairName pool={p} /></a><span className={`t-badge ${p.protocol}`}>{p.protocol}</span>{p.hooks !== ZERO_ADDRESS && <span className="t-badge hook" title={`Hook ${p.hooks}`}>hook</span>}</td>
               <td>{feeLabel(p.fee)}</td>
               <td className="r">{usd(p.tvlRefUsd)}</td>
               <td className="r">{usd(p.volumeUsd24h)}</td>
@@ -40,6 +40,15 @@ export function PoolTable({ rows, empty }: { rows: PoolRow[]; empty: string }) {
           ))}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+/** Link tabs: each option is a plain link, so the choice lives in the address and survives a reload. */
+export function Tabs({ label, items, current }: { label: string; items: { key: string; label: string; href: string }[]; current: string }) {
+  return (
+    <div className="t-tabs" role="group" aria-label={label}>
+      {items.map((i) => <a key={i.key} href={i.href} aria-current={i.key === current ? "true" : undefined}>{i.label}</a>)}
     </div>
   );
 }

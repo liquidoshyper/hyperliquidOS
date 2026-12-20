@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
+import { REFERENCE_TOKENS } from "./format";
 
 export const CHAIN_ID = 99901;
 
@@ -94,6 +95,8 @@ export interface PoolRow {
   fee: number;
   tickSpacing: number;
   hooks: string;
+  /** "v4" pools live inside the PoolManager; a "v3" pool is its own contract and its id is that address. */
+  protocol: "v3" | "v4";
   createdAt: string;
   tick: number | null;
   tvlRefUsd: number;
@@ -103,7 +106,8 @@ export interface PoolRow {
   swaps24h: number;
 }
 
-export type PoolSort = "tvl" | "volume" | "new";
+export type PoolSort = "tvl" | "volume" | "new" | "trending";
+export type Protocol = "v3" | "v4";
 
 // Shared SELECT list. Postgres returns the token columns flat; `toPool` folds them.
 function toPool(r: Record<string, unknown>): PoolRow {
@@ -114,6 +118,7 @@ function toPool(r: Record<string, unknown>): PoolRow {
     fee: r.fee as number,
     tickSpacing: r.tick_spacing as number,
     hooks: r.hooks as string,
+    protocol: r.protocol === "v3" ? "v3" : "v4",
     createdAt: (r.created_at as Date).toISOString(),
     tick: (r.tick as number | null) ?? null,
     tvlRefUsd: (r.tvl_ref as number | null) ?? 0,
@@ -132,23 +137,25 @@ export interface PoolQuery {
   sort?: PoolSort;
   q?: string;
   token?: string;
+  protocol?: Protocol;
   page?: number;
   pageSize?: number;
 }
 
 /** Pools, ranked. `q` accepts a pool id, a token address, or the start of a token symbol. */
 export function listPools(query: PoolQuery = {}): Promise<{ rows: PoolRow[]; hasMore: boolean }> {
-  const sort: PoolSort = query.sort === "volume" || query.sort === "new" ? query.sort : "tvl";
+  const sort: PoolSort = query.sort === "volume" || query.sort === "new" || query.sort === "trending" ? query.sort : "tvl";
+  const protocol = query.protocol === "v3" || query.protocol === "v4" ? query.protocol : "";
   const pageSize = Math.min(Math.max(query.pageSize ?? 25, 1), 100);
   const page = Math.min(Math.max(query.page ?? 1, 1), 400);
   const q = (query.q ?? "").trim().toLowerCase().slice(0, 80);
   const token = (query.token ?? "").trim().toLowerCase();
-  return cached(`pools:${sort}:${q}:${token}:${page}:${pageSize}`, 20_000, async () => {
+  return cached(`pools:${sort}:${protocol}:${q}:${token}:${page}:${pageSize}`, 10_000, async () => {
     const sql = await db();
     let filter = sql``;
     if (HEX40.test(token)) filter = sql`AND (p.currency0 = ${token} OR p.currency1 = ${token})`;
     else if (HEX64.test(q)) filter = sql`AND p.pool_id = ${q}`;
-    else if (HEX40.test(q)) filter = sql`AND (p.currency0 = ${q} OR p.currency1 = ${q})`;
+    else if (HEX40.test(q)) filter = sql`AND (p.currency0 = ${q} OR p.currency1 = ${q} OR p.pool_id = ${q})`;
     else if (q) {
       // Symbols are free text chosen by token deployers; match the start only, and escape LIKE wildcards.
       const like = q.replace(/[\\%_]/g, "\\$&") + "%";
@@ -164,18 +171,21 @@ export function listPools(query: PoolQuery = {}): Promise<{ rows: PoolRow[]; has
     const order =
       sort === "volume" ? sql`s.volume_usd_24h DESC NULLS LAST, s.tvl_ref_usd DESC NULLS LAST`
       : sort === "new" ? sql`p.created_block DESC`
+      // Trending = the most swaps in the last 24 hours, whatever their size.
+      : sort === "trending" ? sql`s.swaps_24h DESC NULLS LAST, s.volume_usd_24h DESC NULLS LAST`
       : sql`s.tvl_ref_usd DESC NULLS LAST, s.volume_usd_24h DESC NULLS LAST`;
     const rows = await sql`
-      SELECT p.pool_id, p.currency0, p.currency1, p.fee, p.tick_spacing, p.hooks, p.created_at,
+      SELECT p.pool_id, p.currency0, p.currency1, p.fee, p.tick_spacing, p.hooks, p.protocol, p.created_at,
         t0.symbol AS s0, t0.name AS n0, t0.decimals AS d0, t1.symbol AS s1, t1.name AS n1, t1.decimals AS d1,
         st.tick, s.tvl_ref_usd::float8 AS tvl_ref, s.tvl_usd::float8 AS tvl,
         s.volume_usd_24h::float8 AS vol, s.fees_usd_24h::float8 AS fees, s.swaps_24h AS swaps
       FROM pools p
-      ${sort === "new" ? sql`LEFT JOIN` : sql`JOIN`} pool_stats s ON s.chain_id = p.chain_id AND s.pool_id = p.pool_id
+      ${sort === "new" || q || HEX40.test(token) ? sql`LEFT JOIN` : sql`JOIN`} pool_stats s ON s.chain_id = p.chain_id AND s.pool_id = p.pool_id
       LEFT JOIN pool_state st ON st.chain_id = p.chain_id AND st.pool_id = p.pool_id
       LEFT JOIN tokens t0 ON t0.chain_id = p.chain_id AND t0.address = p.currency0
       LEFT JOIN tokens t1 ON t1.chain_id = p.chain_id AND t1.address = p.currency1
-      WHERE p.chain_id = ${CHAIN_ID} ${filter}
+      WHERE p.chain_id = ${CHAIN_ID} ${filter} ${protocol ? sql`AND p.protocol = ${protocol}` : sql``}
+        ${sort === "trending" ? sql`AND s.swaps_24h > 0` : sql``}
       ORDER BY ${order}
       LIMIT ${pageSize + 1} OFFSET ${(page - 1) * pageSize}`;
     return { rows: rows.slice(0, pageSize).map(toPool), hasMore: rows.length > pageSize };
@@ -221,11 +231,11 @@ export interface PoolDetail extends PoolRow {
 
 export function getPool(poolId: string): Promise<PoolDetail | null> {
   const id = poolId.toLowerCase();
-  if (!HEX64.test(id)) return Promise.resolve(null);
+  if (!HEX64.test(id) && !HEX40.test(id)) return Promise.resolve(null);
   return cached(`pool:${id}`, 15_000, async () => {
     const sql = await db();
     const rows = await sql`
-      SELECT p.pool_id, p.currency0, p.currency1, p.fee, p.tick_spacing, p.hooks, p.created_at,
+      SELECT p.pool_id, p.currency0, p.currency1, p.fee, p.tick_spacing, p.hooks, p.protocol, p.created_at,
         p.created_block::text AS created_block, p.created_tx,
         t0.symbol AS s0, t0.name AS n0, t0.decimals AS d0, t1.symbol AS s1, t1.name AS n1, t1.decimals AS d1,
         st.tick, st.sqrt_price_x96::text AS sp, st.liquidity::text AS liq,
@@ -286,29 +296,62 @@ export interface TokenRow extends TokenRef {
   pools: number;
   tvlRefUsd: number;
   volumeUsd24h: number;
+  /** Swaps in the last 24 hours across the token's pools; only filled by the trending ranking. */
+  swaps24h?: number;
 }
 
-export type TokenSort = "tvl" | "volume";
+export type TokenSort = "tvl" | "volume" | "new" | "trending";
 
 export function listTokens(query: { sort?: TokenSort; page?: number; pageSize?: number } = {}): Promise<{ rows: TokenRow[]; hasMore: boolean }> {
-  const sort: TokenSort = query.sort === "volume" ? "volume" : "tvl";
+  const sort: TokenSort = query.sort === "volume" || query.sort === "new" || query.sort === "trending" ? query.sort : "tvl";
   const pageSize = Math.min(Math.max(query.pageSize ?? 25, 1), 100);
   const page = Math.min(Math.max(query.page ?? 1, 1), 400);
-  return cached(`tokens:${sort}:${page}:${pageSize}`, 30_000, async () => {
+  return cached(`tokens:${sort}:${page}:${pageSize}`, 15_000, async () => {
     const sql = await db();
-    const rows = await sql`
-      SELECT s.token, t.symbol, t.name, t.decimals, s.pools, s.tvl_ref_usd::float8 AS tvl, s.volume_usd_24h::float8 AS vol,
-        (pr.usd_x36_per_raw * power(10::numeric, t.decimals) / 1e36)::float8 AS price
-      FROM token_stats s
-      LEFT JOIN tokens t ON t.chain_id = s.chain_id AND t.address = s.token
-      LEFT JOIN token_prices pr ON pr.chain_id = s.chain_id AND pr.token = s.token
-      WHERE s.chain_id = ${CHAIN_ID}
-      ORDER BY ${sort === "volume" ? sql`s.volume_usd_24h DESC, s.tvl_ref_usd DESC` : sql`s.tvl_ref_usd DESC, s.volume_usd_24h DESC`}
-      LIMIT ${pageSize + 1} OFFSET ${(page - 1) * pageSize}`;
+    const cols = sql`t.symbol, t.name, t.decimals, COALESCE(s.pools, 0) AS pools, COALESCE(s.tvl_ref_usd, 0)::float8 AS tvl, COALESCE(s.volume_usd_24h, 0)::float8 AS vol,
+        (pr.usd_x36_per_raw * power(10::numeric, t.decimals) / 1e36)::float8 AS price`;
+    const joins = (key: ReturnType<typeof sql>) => sql`
+      LEFT JOIN tokens t ON t.chain_id = ${CHAIN_ID} AND t.address = ${key}
+      LEFT JOIN token_prices pr ON pr.chain_id = ${CHAIN_ID} AND pr.token = ${key}`;
+    const page_ = sql`LIMIT ${pageSize + 1} OFFSET ${(page - 1) * pageSize}`;
+    let rows;
+    if (sort === "new") {
+      // Newest = the tokens of the most recently created pools, reference tokens left out. Works while history is still syncing.
+      rows = await sql`
+        SELECT n.token, ${cols}, n.swaps
+        FROM (
+          SELECT token, max(created_block) AS b, 0 AS swaps FROM (
+            SELECT currency0 AS token, created_block FROM (SELECT currency0, currency1, created_block FROM pools WHERE chain_id = ${CHAIN_ID} ORDER BY created_block DESC LIMIT 2000) a
+            UNION ALL
+            SELECT currency1, created_block FROM (SELECT currency0, currency1, created_block FROM pools WHERE chain_id = ${CHAIN_ID} ORDER BY created_block DESC LIMIT 2000) b
+          ) x WHERE token <> ALL(${[...REFERENCE_TOKENS]}) GROUP BY token
+        ) n
+        LEFT JOIN token_stats s ON s.chain_id = ${CHAIN_ID} AND s.token = n.token ${joins(sql`n.token`)}
+        ORDER BY n.b DESC, n.token ${page_}`;
+    } else if (sort === "trending") {
+      // Trending = the most swaps in the last 24 hours across a token's pools, reference tokens left out.
+      rows = await sql`
+        SELECT n.token, ${cols}, n.swaps
+        FROM (
+          SELECT token, sum(swaps)::int AS swaps FROM (
+            SELECT p.currency0 AS token, ps.swaps_24h AS swaps FROM pool_stats ps JOIN pools p ON p.chain_id = ps.chain_id AND p.pool_id = ps.pool_id WHERE ps.chain_id = ${CHAIN_ID} AND ps.swaps_24h > 0
+            UNION ALL
+            SELECT p.currency1, ps.swaps_24h FROM pool_stats ps JOIN pools p ON p.chain_id = ps.chain_id AND p.pool_id = ps.pool_id WHERE ps.chain_id = ${CHAIN_ID} AND ps.swaps_24h > 0
+          ) x WHERE token <> ALL(${[...REFERENCE_TOKENS]}) GROUP BY token
+        ) n
+        LEFT JOIN token_stats s ON s.chain_id = ${CHAIN_ID} AND s.token = n.token ${joins(sql`n.token`)}
+        ORDER BY n.swaps DESC, n.token ${page_}`;
+    } else {
+      rows = await sql`
+        SELECT s.token, ${cols}, 0 AS swaps
+        FROM token_stats s ${joins(sql`s.token`)}
+        WHERE s.chain_id = ${CHAIN_ID}
+        ORDER BY ${sort === "volume" ? sql`s.volume_usd_24h DESC, s.tvl_ref_usd DESC` : sql`s.tvl_ref_usd DESC, s.volume_usd_24h DESC`} ${page_}`;
+    }
     return {
       rows: rows.slice(0, pageSize).map((r) => ({
         address: r.token, symbol: r.symbol, name: r.name, decimals: r.decimals,
-        priceUsd: r.price ?? null, pools: r.pools, tvlRefUsd: r.tvl, volumeUsd24h: r.vol,
+        priceUsd: r.price ?? null, pools: r.pools, tvlRefUsd: r.tvl, volumeUsd24h: r.vol, swaps24h: r.swaps ?? 0,
       })),
       hasMore: rows.length > pageSize,
     };

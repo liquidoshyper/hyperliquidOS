@@ -1,20 +1,26 @@
+import { AutoRefresh } from "@/components/terminal/AutoRefresh";
 import { HourChart } from "@/components/terminal/HourChart";
-import { PoolTable, Tile } from "@/components/terminal/parts";
+import { PoolTable, Tabs, Tile } from "@/components/terminal/parts";
 import { getActivity, getOverview, getStatus, listPools } from "@/lib/terminal/data";
 import { usd } from "@/lib/terminal/format";
 
 export const dynamic = "force-dynamic";
 
-export default async function MarketsPage() {
+export default async function MarketsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const raw = (await searchParams).protocol;
+  const pv = Array.isArray(raw) ? raw[0] : raw;
+  const protocol = pv === "v3" || pv === "v4" ? pv : undefined;
+  const more = (sort: string) => `/terminal/pools?${new URLSearchParams({ sort, ...(protocol ? { protocol } : {}) })}`;
   const status = await getStatus();
   if (!status.ready) return <><h1 className="t-h1">Markets</h1><p className="t-empty">The indexer has not written any data yet. Check back shortly.</p></>;
-  const [o, activity, byTvl, byVolume, newest] = await Promise.all([
-    getOverview(), getActivity(), listPools({ sort: "tvl", pageSize: 10 }), listPools({ sort: "volume", pageSize: 10 }), listPools({ sort: "new", pageSize: 10 }),
+  const [o, activity, byTvl, byVolume, trending, newest] = await Promise.all([
+    getOverview(), getActivity(), listPools({ sort: "tvl", protocol, pageSize: 8 }), listPools({ sort: "volume", protocol, pageSize: 8 }),
+    listPools({ sort: "trending", protocol, pageSize: 8 }), listPools({ sort: "new", protocol, pageSize: 8 }),
   ]);
   return (
     <>
-      <h1 className="t-h1">Markets</h1>
-      <p className="t-lead">Uniswap v4 on Elysium, read from the chain by HYLQ&apos;s own indexer.</p>
+      <div className="t-headrow"><h1 className="t-h1">Markets</h1><AutoRefresh /></div>
+      <p className="t-lead">Uniswap v4 and v3 on Elysium, read from the chain by HYLQ&apos;s own indexer.</p>
       <div className="t-tiles five">
         <Tile label="TVL, reference side" value={usd(o.tvlRefUsd)} note="USDC, HYPE and WHYPE held in pools" />
         <Tile label="Volume, 24h" value={usd(o.volumeUsd24h)} note="At current prices" />
@@ -26,9 +32,13 @@ export default async function MarketsPage() {
         <div className="t-section-head"><h2>Swaps per hour</h2><span className="t-muted">All pools, last {activity.length} hours with trades</span></div>
         <HourChart points={activity.map((a) => ({ t: a.hour, v: a.swaps }))} kind="columns" format="number" label="Swaps per hour across all pools" />
       </section>
-      <section className="t-section"><div className="t-section-head"><h2>Top pools by TVL</h2><a href="/terminal/pools">All pools</a></div><PoolTable rows={byTvl.rows} empty="No pools with value on the reference side yet." /></section>
-      <section className="t-section"><div className="t-section-head"><h2>Top pools by 24h volume</h2><a href="/terminal/pools?sort=volume">All pools</a></div><PoolTable rows={byVolume.rows} empty="No swaps in the last 24 hours." /></section>
-      <section className="t-section"><div className="t-section-head"><h2>Newest pools</h2><a href="/terminal/pools?sort=new">All pools</a></div><PoolTable rows={newest.rows} empty="No pools yet." /></section>
+      <div className="t-tabrow" style={{ marginTop: 28 }}>
+        <Tabs label="Protocol" current={protocol ?? ""} items={[{ key: "", label: "All pools", href: "/terminal" }, { key: "v4", label: "Uniswap v4", href: "/terminal?protocol=v4" }, { key: "v3", label: "Uniswap v3", href: "/terminal?protocol=v3" }]} />
+      </div>
+      <section className="t-section"><div className="t-section-head"><h2>New</h2><a href={more("new")}>All new pools</a></div><PoolTable rows={newest.rows} empty="No pools yet." /></section>
+      <section className="t-section"><div className="t-section-head"><h2>Trending</h2><a href={more("trending")}>All trending</a></div><PoolTable rows={trending.rows} empty="No swaps in the last 24 hours yet." /></section>
+      <section className="t-section"><div className="t-section-head"><h2>Largest</h2><a href={more("tvl")}>All by TVL</a></div><PoolTable rows={byTvl.rows} empty="No pools with value on the reference side yet." /></section>
+      <section className="t-section"><div className="t-section-head"><h2>Most volume, 24h</h2><a href={more("volume")}>All by volume</a></div><PoolTable rows={byVolume.rows} empty="No swaps in the last 24 hours yet." /></section>
     </>
   );
 }
