@@ -427,3 +427,31 @@ button:disabled { opacity: .55; cursor: wait; }
 .t-collect { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center; text-align: right; }
 .t-collect > div { flex-basis: 100%; }
 .t-btn:disabled { opacity: 0.6; cursor: default; }
+
+.t-icon { flex: none; border-radius: 50%; align-self: center; }
+
+/* Connect wallet dialog */
+.cw { border: 0; padding: 0; background: transparent; color: var(--text); max-width: min(420px, calc(100vw - 24px)); width: 100%; }
+.cw::backdrop { background: rgba(2,8,11,.72); backdrop-filter: blur(6px); }
+.cw-box { border-radius: 20px; border: 1px solid rgba(255,255,255,.12); background: linear-gradient(180deg, #0b1c24, #06131a); padding: 20px; box-shadow: 0 30px 80px rgba(0,0,0,.55); }
+.cw[open] .cw-box { animation: cw-in .22s ease-out; }
+@keyframes cw-in { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cw[open] .cw-box { animation: none; } }
+.cw-head { display: flex; align-items: center; justify-content: space-between; } .cw-head h2 { margin: 0; font-size: 18px; font-weight: 800; }
+.cw-x { width: 36px; height: 36px; border-radius: 10px; border: 0; background: rgba(255,255,255,.06); color: var(--text); font-size: 20px; cursor: pointer; }
+.cw-x:hover { background: rgba(255,255,255,.12); }
+.cw-lead { margin: 6px 0 14px; color: var(--subtle); font-size: 13px; }
+.cw-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.cw-list button, .cw-list a, .cw-row { width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.035); color: var(--text); font: inherit; font-weight: 700; font-size: 15px; text-decoration: none; text-align: left; cursor: pointer; transition: background .18s ease, border-color .18s ease, transform .15s ease; }
+.cw-list button:hover, .cw-list a:hover { background: rgba(0,245,184,.08); border-color: rgba(0,245,184,.45); transform: translateY(-1px); }
+.cw-list button:disabled { opacity: .6; cursor: default; transform: none; }
+.cw-row { cursor: default; opacity: .55; }
+.cw-list img, .cw-blank { width: 32px; height: 32px; border-radius: 9px; flex: none; } .cw-blank { background: rgba(255,255,255,.12); }
+.cw-list span:not(.cw-blank):not(.cw-row) { flex: 1; }
+.cw-list em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--subtle); } .cw-list em.on { color: var(--primary); }
+.cw-msg { min-height: 18px; margin: 12px 0 0; font-size: 13px; color: #E8DFC2; }
+.cw-on { display: inline-flex; align-items: center; gap: 10px; } .cw-on a { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+.cw-on a i { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); }
+.cw-off { border: 0; background: none; color: var(--subtle); font: inherit; font-size: 13px; cursor: pointer; text-decoration: underline; min-height: 44px; }
+.sh-wallet { margin-left: auto; } .sh-wallet + .sh-x { margin-left: 0; } .sh-wallet .t-btn { min-height: 40px; padding: 0 14px; font-size: 13px; }
+@media (max-width: 900px) { .sh-wallet .cw-off { display: none; } }

@@ -1,4 +1,5 @@
 import type { PoolRow, TokenRef } from "@/lib/terminal/data";
+import { TokenIcon } from "./TokenIcon";
 import { ago, feeLabel, REFERENCE_TOKENS, short, usd, ZERO_ADDRESS } from "@/lib/terminal/format";
 
 /** Symbols come from token contracts and anyone can copy a known one, so the address always rides along. */
@@ -6,6 +7,7 @@ export function TokenName({ token }: { token: TokenRef }) {
   const reference = REFERENCE_TOKENS.has(token.address);
   return (
     <span className="t-token">
+      <TokenIcon address={token.address} symbol={token.symbol} />
       <span className="t-sym">{token.symbol || "Unknown"}</span>
       {reference ? <span className="t-badge" title="Reference token used for pricing">ref</span>
         : <span className="t-addr">{short(token.address, 6, 4)}</span>}

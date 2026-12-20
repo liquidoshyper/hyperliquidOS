@@ -2,8 +2,8 @@
 import { useState } from "react";
 import { buildCollect, ELYSIUM_CHAIN_ID, POSITION_MANAGER } from "@/lib/terminal/collect";
 import { EXPLORER, short } from "@/lib/terminal/format";
+import { resolveProvider } from "@/lib/terminal/wallet";
 
-type Eth = { request: (a: { method: string; params?: unknown[] }) => Promise<unknown> };
 type Step =
   | { at: "idle" | "checking" | "sending" }
   | { at: "preview"; tx: { from: string; to: string; data: string; value: string } }
@@ -21,7 +21,7 @@ export function CollectButton(props: { tokenId: string; owner: string; currency0
   const fail = (text: string) => setStep({ at: "error", text });
 
   async function prepare() {
-    const eth = (window as unknown as { ethereum?: Eth }).ethereum;
+    const eth = await resolveProvider();
     if (!eth) return fail("No browser wallet found.");
     setStep({ at: "checking" });
     try {
@@ -49,7 +49,7 @@ export function CollectButton(props: { tokenId: string; owner: string; currency0
   }
 
   async function send(tx: { from: string; to: string; data: string; value: string }) {
-    const eth = (window as unknown as { ethereum?: Eth }).ethereum;
+    const eth = await resolveProvider();
     if (!eth) return fail("No browser wallet found.");
     setStep({ at: "sending" });
     try { setStep({ at: "sent", hash: (await eth.request({ method: "eth_sendTransaction", params: [tx] })) as string }); }
