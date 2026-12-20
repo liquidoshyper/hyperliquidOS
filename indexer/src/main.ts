@@ -55,13 +55,14 @@ while (!stopping) {
       lastHourly = Date.now();
     }
     // Derived state: pool price and in-range liquidity, token metadata, USD prices.
+    // Rarely while catching up with history, where it only slows the backfill down.
     if (r.status === 'rolled_back') {
       stateBlock = undefined; // recompute every pool after a reorg
       statsQueue = [];
       statsTarget = undefined;
       await clearProgress(sql, cfg.chainId, 'pool_stats');
     }
-    if (r.checkpoint && r.status !== 'rolled_back' && Date.now() - lastDerived > (r.status === 'synced' ? 5_000 : 30_000)) {
+    if (r.checkpoint && r.status !== 'rolled_back' && Date.now() - lastDerived > (r.status === 'synced' ? 10_000 : 300_000)) {
       const upTo = r.checkpoint.blockNumber;
       await refreshPoolState(sql, cfg.chainId, stateBlock);
       await syncTokens(sql, client, cfg.chainId);
