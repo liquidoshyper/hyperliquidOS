@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { AutoRefresh } from "@/components/terminal/AutoRefresh";
 import { AddLiquidity } from "@/components/terminal/AddLiquidity";
 import { actionsEnabled } from "@/lib/terminal/actions";
 import { HourChart } from "@/components/terminal/HourChart";
@@ -43,8 +44,9 @@ export default async function PoolPage({ params }: { params: Promise<{ id: strin
   return (
     <>
       <p className="t-crumb"><a href="/terminal/pools">Pools</a> / {short(p.poolId, 10, 6)}</p>
-      <h1 className="t-h1"><PairName pool={p} /></h1>
-      {(await actionsEnabled()) && p.hooks === ZERO_ADDRESS && p.token0.decimals !== null && p.token1.decimals !== null && (
+      <h1 className="t-h1"><PairName pool={p} /> <span className={`t-badge ${p.protocol}`}>Uniswap {p.protocol}</span></h1>
+      <AutoRefresh seconds={20} />
+      {(await actionsEnabled()) && p.protocol === "v4" && p.hooks === ZERO_ADDRESS && p.token0.decimals !== null && p.token1.decimals !== null && (
         <div className="t-actions">
           <AddLiquidity poolId={p.poolId} poolKey={{ currency0: p.token0.address as `0x${string}`, currency1: p.token1.address as `0x${string}`, fee: p.fee, tickSpacing: p.tickSpacing, hooks: p.hooks as `0x${string}` }}
             token0={{ address: p.token0.address, symbol: p.token0.symbol || "token 0", decimals: p.token0.decimals }} token1={{ address: p.token1.address, symbol: p.token1.symbol || "token 1", decimals: p.token1.decimals }} />

@@ -1,29 +1,39 @@
-import { Pager, PoolTable } from "@/components/terminal/parts";
+import { AutoRefresh } from "@/components/terminal/AutoRefresh";
+import { Pager, PoolTable, Tabs } from "@/components/terminal/parts";
 import { getToken, listPools, type PoolSort } from "@/lib/terminal/data";
 
 export const dynamic = "force-dynamic";
 
-const SORTS: { key: PoolSort; label: string }[] = [{ key: "tvl", label: "TVL" }, { key: "volume", label: "Volume 24h" }, { key: "new", label: "Newest" }];
+const SORTS: { key: PoolSort; label: string; lead: string }[] = [
+  { key: "tvl", label: "Largest", lead: "Ranked by the value held on the reference side (USDC, HYPE, WHYPE)." },
+  { key: "volume", label: "Volume 24h", lead: "Ranked by traded value over the last 24 hours." },
+  { key: "trending", label: "Trending", lead: "Ranked by the number of swaps over the last 24 hours." },
+  { key: "new", label: "New", lead: "Most recently created first." },
+];
+const PROTOCOLS = [{ key: "", label: "All" }, { key: "v4", label: "Uniswap v4" }, { key: "v3", label: "Uniswap v3" }];
 
 export default async function PoolsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
-  const sort = (SORTS.find((s) => s.key === one(sp.sort))?.key ?? "tvl") as PoolSort;
+  const sort = (SORTS.find((s) => s.key === one(sp.sort)) ?? SORTS[0]);
+  const protocol = one(sp.protocol) === "v3" ? "v3" : one(sp.protocol) === "v4" ? "v4" : "";
   const q = one(sp.q).trim().slice(0, 80);
   const token = one(sp.token).trim().toLowerCase();
   const page = Math.max(1, Math.min(400, parseInt(one(sp.page), 10) || 1));
-  const [{ rows, hasMore }, tokenInfo] = await Promise.all([listPools({ sort, q, token, page }), token ? getToken(token) : null]);
-  const qs = (s: PoolSort) => `/terminal/pools?${new URLSearchParams({ sort: s, ...(q ? { q } : {}), ...(token ? { token } : {}) })}`;
+  const [{ rows, hasMore }, tokenInfo] = await Promise.all([listPools({ sort: sort.key, protocol: protocol || undefined, q, token, page }), token ? getToken(token) : null]);
+  const qs = (s: string, pr: string) => `/terminal/pools?${new URLSearchParams({ sort: s, ...(pr ? { protocol: pr } : {}), ...(q ? { q } : {}), ...(token ? { token } : {}) })}`;
   return (
     <>
-      <h1 className="t-h1">Pools</h1>
+      <div className="t-headrow"><h1 className="t-h1">Pools</h1><AutoRefresh /></div>
       {q && <p className="t-lead">Results for &ldquo;{q}&rdquo;. <a href="/terminal/pools">Clear</a></p>}
       {token && <p className="t-lead">Pools trading {tokenInfo?.symbol || "this token"} <span className="t-addr">{token}</span>. <a href="/terminal/pools">Clear</a></p>}
-      <div className="t-tabs" role="group" aria-label="Sort pools">
-        {SORTS.map((s) => <a key={s.key} href={qs(s.key)} aria-current={s.key === sort ? "true" : undefined}>{s.label}</a>)}
+      {!q && !token && <p className="t-lead">{sort.lead}</p>}
+      <div className="t-tabrow">
+        <Tabs label="Rank pools by" current={sort.key} items={SORTS.map((s) => ({ key: s.key, label: s.label, href: qs(s.key, protocol) }))} />
+        <Tabs label="Protocol" current={protocol} items={PROTOCOLS.map((p) => ({ key: p.key, label: p.label, href: qs(sort.key, p.key) }))} />
       </div>
-      <PoolTable rows={rows} empty={q || token ? "No pools match. Search takes a token symbol, a token address, or a pool id." : "No pools yet."} />
-      <Pager base={qs(sort)} page={page} hasMore={hasMore} />
+      <PoolTable rows={rows} empty={q || token ? "No pools match. Search takes a token symbol, a token address, or a pool id." : sort.key === "new" ? "No pools yet." : "This ranking fills in once chain history is fully indexed. New pools are listed already."} />
+      <Pager base={qs(sort.key, protocol)} page={page} hasMore={hasMore} />
     </>
   );
 }
