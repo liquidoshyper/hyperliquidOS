@@ -54,6 +54,13 @@ outside the PoolManager do not appear in these events.
 
 The indexer is a long-running process, so it needs an always-on host. It cannot run on Netlify.
 
+## Deploy
+
+Any host that runs a Node 20+ process works. Point the service at this `indexer/` folder as its
+root directory, with `npm install` as the build step and `npm start` as the start command, and
+set `RPC_URL`, `RPC_AUTHORIZATION`, `DATABASE_URL`, `START_BLOCK` and `LOG_RANGE` as variables.
+It listens on no port. With Neon, use the direct connection string (the host without `-pooler`).
+
 ## USD prices
 
 No oracle is confirmed live on Elysium, so prices come from the pools themselves (`src/pricing.ts`):
