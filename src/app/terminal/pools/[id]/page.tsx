@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { AutoRefresh } from "@/components/terminal/AutoRefresh";
+import { SwapPanel } from "@/components/terminal/SwapPanel";
 import { AddLiquidity } from "@/components/terminal/AddLiquidity";
 import { actionsEnabled } from "@/lib/terminal/actions";
 import { HourChart } from "@/components/terminal/HourChart";
@@ -41,14 +42,17 @@ export default async function PoolPage({ params }: { params: Promise<{ id: strin
   const bars = dist.bins.map((b) => (invert ? { from: 1 / b.priceUpper, to: 1 / b.priceLower, value: b.value, current: b.current } : { from: b.priceLower, to: b.priceUpper, value: b.value, current: b.current }));
   if (invert) bars.reverse();
   const amt = (raw: string | null, d: number | null) => { const v = fromRaw(raw, d); return v === null ? "–" : num(Math.abs(v), 4); };
+  const actions = await actionsEnabled();
+  const poolKey = { currency0: p.token0.address as `0x${string}`, currency1: p.token1.address as `0x${string}`, fee: p.fee, tickSpacing: p.tickSpacing, hooks: p.hooks as `0x${string}` };
+  const canTrade = actions && p.protocol === "v4" && base.decimals !== null && quote.decimals !== null;
   return (
     <>
       <p className="t-crumb"><a href="/terminal/pools">Pools</a> / {short(p.poolId, 10, 6)}</p>
       <h1 className="t-h1"><PairName pool={p} /> <span className={`t-badge ${p.protocol}`}>Uniswap {p.protocol}</span></h1>
       <AutoRefresh seconds={20} />
-      {(await actionsEnabled()) && p.protocol === "v4" && p.hooks === ZERO_ADDRESS && p.token0.decimals !== null && p.token1.decimals !== null && (
+      {actions && p.protocol === "v4" && p.hooks === ZERO_ADDRESS && p.token0.decimals !== null && p.token1.decimals !== null && (
         <div className="t-actions">
-          <AddLiquidity poolId={p.poolId} poolKey={{ currency0: p.token0.address as `0x${string}`, currency1: p.token1.address as `0x${string}`, fee: p.fee, tickSpacing: p.tickSpacing, hooks: p.hooks as `0x${string}` }}
+          <AddLiquidity poolId={p.poolId} poolKey={poolKey}
             token0={{ address: p.token0.address, symbol: p.token0.symbol || "token 0", decimals: p.token0.decimals }} token1={{ address: p.token1.address, symbol: p.token1.symbol || "token 1", decimals: p.token1.decimals }} />
         </div>
       )}
@@ -63,6 +67,10 @@ export default async function PoolPage({ params }: { params: Promise<{ id: strin
         <Tile label="Volume, 24h" value={usd(p.volumeUsd24h)} note={`${p.swaps24h.toLocaleString("en-US")} swaps`} />
         <Tile label="LP fees, 24h" value={usd(p.feesUsd24h)} note="From the fee recorded on each swap" />
       </div>
+      {canTrade && (
+        <SwapPanel poolId={p.poolId} poolKey={poolKey} hook={p.hooks !== ZERO_ADDRESS}
+          base={{ address: base.address, symbol: base.symbol || "token", decimals: base.decimals! }} quote={{ address: quote.address, symbol: quote.symbol || "token", decimals: quote.decimals! }} />
+      )}
       <section className="t-section">
         <div className="t-section-head"><h2>Price, {base.symbol || "token"} in {quote.symbol || "token"}</h2><span className="t-muted">Hourly close, last {p.hours.length} trading hours</span></div>
         <HourChart points={pricePoints} kind="line" format="number" label={`Hourly closing price of ${base.symbol || "token"} in ${quote.symbol || "token"}`} />
