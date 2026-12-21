@@ -44,13 +44,13 @@ export default async function PoolPage({ params }: { params: Promise<{ id: strin
   const amt = (raw: string | null, d: number | null) => { const v = fromRaw(raw, d); return v === null ? "–" : num(Math.abs(v), 4); };
   const actions = await actionsEnabled();
   const poolKey = { currency0: p.token0.address as `0x${string}`, currency1: p.token1.address as `0x${string}`, fee: p.fee, tickSpacing: p.tickSpacing, hooks: p.hooks as `0x${string}` };
-  const canTrade = actions && p.protocol === "v4" && base.decimals !== null && quote.decimals !== null;
+  const canTrade = actions && base.decimals !== null && quote.decimals !== null;
   return (
     <>
       <p className="t-crumb"><a href="/terminal/pools">Pools</a> / {short(p.poolId, 10, 6)}</p>
       <h1 className="t-h1"><PairName pool={p} /> <span className={`t-badge ${p.protocol}`}>Uniswap {p.protocol}</span></h1>
       <AutoRefresh seconds={20} />
-      {actions && p.protocol === "v4" && p.hooks === ZERO_ADDRESS && p.token0.decimals !== null && p.token1.decimals !== null && (
+      {actions && p.protocol === "v4" && p.token0.decimals !== null && p.token1.decimals !== null && (
         <div className="t-actions">
           <AddLiquidity poolId={p.poolId} poolKey={poolKey}
             token0={{ address: p.token0.address, symbol: p.token0.symbol || "token 0", decimals: p.token0.decimals }} token1={{ address: p.token1.address, symbol: p.token1.symbol || "token 1", decimals: p.token1.decimals }} />
@@ -67,7 +67,7 @@ export default async function PoolPage({ params }: { params: Promise<{ id: strin
         <Tile label="LP fees, 24h" value={usd(p.feesUsd24h)} note="From the fee recorded on each swap" />
       </div>
       {canTrade && (
-        <SwapPanel poolId={p.poolId} poolKey={poolKey}
+        <SwapPanel poolId={p.poolId} poolKey={poolKey} protocol={p.protocol}
           base={{ address: base.address, symbol: base.symbol || "token", decimals: base.decimals! }} quote={{ address: quote.address, symbol: quote.symbol || "token", decimals: quote.decimals! }} />
       )}
       <section className="t-section">

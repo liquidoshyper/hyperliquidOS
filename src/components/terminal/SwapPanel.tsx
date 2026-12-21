@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { decodeFunctionResult, encodeFunctionData, formatUnits, parseUnits } from "viem";
 import { EXPLORER, short } from "@/lib/terminal/format";
 import { buildApprovals, erc20Abi, type Hex, PERMIT2, permit2Abi, type PoolKey, type Tx } from "@/lib/terminal/liquidity-tx";
-import { buildSwap, UNIVERSAL_ROUTER } from "@/lib/terminal/swap-tx";
+import { buildSwap, buildSwapV3, UNIVERSAL_ROUTER, WHYPE } from "@/lib/terminal/swap-tx";
 import { dryRun, type Eth, mined, readCall, sendTx, session } from "@/lib/terminal/wallet";
 
 const NATIVE = "0x0000000000000000000000000000000000000000";
@@ -19,10 +19,13 @@ async function fetchQuote(poolId: string, zeroForOne: boolean, amount: bigint, s
 }
 
 /**
- * Buy or sell `base` against `quote` in this Uniswap v4 pool, from the visitor's wallet through
+ * Buy or sell `base` against `quote` in this Uniswap v4 or v3 pool, from the visitor's wallet through
  * Uniswap's Universal Router. The quote comes from Uniswap's Quoter; every step is dry-run before the wallet is asked.
  */
-export function SwapPanel({ poolId, poolKey, base, quote }: { poolId: string; poolKey: PoolKey; base: Token; quote: Token }) {
+export function SwapPanel({ poolId, poolKey, base: baseIn, quote: quoteIn, protocol = "v4" }: { poolId: string; poolKey: PoolKey; base: Token; quote: Token; protocol?: "v3" | "v4" }) {
+  // In a v3 pool HYPE trades as its wrapped form; the router wraps and unwraps, so the visitor pays and receives plain HYPE.
+  const plain = (t: Token): Token => (protocol === "v3" && t.address.toLowerCase() === WHYPE ? { ...t, symbol: "HYPE" } : t);
+  const base = plain(baseIn), quote = plain(quoteIn);
   const [side, setSide] = useState<"buy" | "sell">("buy");
   const [amount, setAmount] = useState("");
   const [slip, setSlip] = useState(1);
@@ -63,7 +66,7 @@ export function SwapPanel({ poolId, poolKey, base, quote }: { poolId: string; po
       const pay = parse();
       if (pay === null) throw new Error("Enter an amount above zero.");
       const { eth, from } = await session();
-      const native = tin.address.toLowerCase() === NATIVE;
+      const native = tin.address.toLowerCase() === (protocol === "v3" ? WHYPE : NATIVE);
       const bal = native
         ? BigInt((await eth.request({ method: "eth_getBalance", params: [from, "latest"] })) as string)
         : decodeFunctionResult({ abi: erc20Abi, functionName: "balanceOf", data: await readCall(eth, tin.address, encodeFunctionData({ abi: erc20Abi, functionName: "balanceOf", args: [from] })) });
@@ -79,7 +82,9 @@ export function SwapPanel({ poolId, poolKey, base, quote }: { poolId: string; po
         const a2 = decodeFunctionResult({ abi: permit2Abi, functionName: "allowance", data: await readCall(eth, PERMIT2, encodeFunctionData({ abi: permit2Abi, functionName: "allowance", args: [from, tin.address as Hex, UNIVERSAL_ROUTER] })) });
         if (a2[0] < pay || a2[1] < Math.floor(Date.now() / 1000) + 300) steps.push({ label: `Allow Uniswap's router to use that ${tin.symbol} for 30 minutes`, tx: ap.permit2 });
       }
-      steps.push({ label: `${side === "buy" ? "Buy" : "Sell"} ${base.symbol}`, tx: buildSwap({ key: poolKey, zeroForOne, amountIn: pay, minOut, deadline: BigInt(Math.floor(Date.now() / 1000) + 900) }) });
+      steps.push({ label: `${side === "buy" ? "Buy" : "Sell"} ${base.symbol}`, tx: protocol === "v3"
+        ? buildSwapV3({ tokenIn: tin.address as Hex, tokenOut: tout.address as Hex, fee: poolKey.fee, amountIn: pay, minOut, deadline: BigInt(Math.floor(Date.now() / 1000) + 900) })
+        : buildSwap({ key: poolKey, zeroForOne, amountIn: pay, minOut, deadline: BigInt(Math.floor(Date.now() / 1000) + 900) }) });
       setPlan({ from, eth, steps, pay, out, minOut });
     } catch (e) { setMsg(e instanceof Error ? e.message : "Something went wrong. Nothing was sent."); }
     finally { setBusy(false); }

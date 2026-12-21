@@ -46,7 +46,7 @@ export function PoolTable({ rows, empty, start = 1 }: { rows: PoolRow[]; empty: 
               <BarCell value={p.volumeUsd24h} max={maxVol}>{usd(p.volumeUsd24h)}</BarCell>
               <BarCell value={p.swaps24h} max={maxSwaps}>{p.swaps24h.toLocaleString("en-US")}</BarCell>
               <td className="r">{ago(p.createdAt)}</td>
-              <td className="r">{p.protocol === "v4" && <a className="t-trade" href={`/terminal/pools/${p.poolId}#trade`}>Trade</a>}</td>
+              <td className="r"><a className="t-trade" href={`/terminal/pools/${p.poolId}#trade`}>Trade</a></td>
             </tr>
           ))}
         </tbody>
