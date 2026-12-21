@@ -60,7 +60,6 @@ export default async function PoolPage({ params }: { params: Promise<{ id: strin
         Fee {feeLabel(p.fee)} · tick spacing {p.tickSpacing} · created {ago(p.createdAt)}
         {p.hooks !== ZERO_ADDRESS && <> · hook <a href={`${EXPLORER}/address/${p.hooks}`} target="_blank" rel="noopener noreferrer">{short(p.hooks)}</a></>}
       </p>
-      {p.hooks !== ZERO_ADDRESS && <p className="t-note">This pool runs a hook contract. A hook can change fees and take amounts that pool events do not show, so fees here may be understated. HYLQ has not reviewed this hook.</p>}
       <div className="t-tiles">
         <Tile label={`Price, ${base.symbol || "token"} in ${quote.symbol || "token"}`} value={num(price, 6)} note={(invert ? p.price1Usd : p.price0Usd) !== null ? usd(invert ? p.price1Usd : p.price0Usd, { compact: false }) : undefined} />
         <Tile label="TVL, reference side" value={usd(p.tvlRefUsd)} note={p.tvlUsd !== null ? `Both sides at current prices: ${usd(p.tvlUsd)}` : "One side has no price"} />
@@ -68,7 +67,7 @@ export default async function PoolPage({ params }: { params: Promise<{ id: strin
         <Tile label="LP fees, 24h" value={usd(p.feesUsd24h)} note="From the fee recorded on each swap" />
       </div>
       {canTrade && (
-        <SwapPanel poolId={p.poolId} poolKey={poolKey} hook={p.hooks !== ZERO_ADDRESS}
+        <SwapPanel poolId={p.poolId} poolKey={poolKey}
           base={{ address: base.address, symbol: base.symbol || "token", decimals: base.decimals! }} quote={{ address: quote.address, symbol: quote.symbol || "token", decimals: quote.decimals! }} />
       )}
       <section className="t-section">

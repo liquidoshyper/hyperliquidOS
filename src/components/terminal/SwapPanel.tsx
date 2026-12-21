@@ -22,7 +22,7 @@ async function fetchQuote(poolId: string, zeroForOne: boolean, amount: bigint, s
  * Buy or sell `base` against `quote` in this Uniswap v4 pool, from the visitor's wallet through
  * Uniswap's Universal Router. The quote comes from Uniswap's Quoter; every step is dry-run before the wallet is asked.
  */
-export function SwapPanel({ poolId, poolKey, base, quote, hook }: { poolId: string; poolKey: PoolKey; base: Token; quote: Token; hook: boolean }) {
+export function SwapPanel({ poolId, poolKey, base, quote }: { poolId: string; poolKey: PoolKey; base: Token; quote: Token }) {
   const [side, setSide] = useState<"buy" | "sell">("buy");
   const [amount, setAmount] = useState("");
   const [slip, setSlip] = useState(1);
@@ -122,7 +122,6 @@ export function SwapPanel({ poolId, poolKey, base, quote, hook }: { poolId: stri
         <div className="al-seg">{SLIPPAGE.map((s, i) => <button key={s.label} type="button" aria-pressed={slip === i} disabled={locked} onClick={() => { setSlip(i); reset(); }}>{s.label}</button>)}</div>
       </div>
       {est && !plan && <p className="sw-note">At least {fmt(minOf(est.out), tout)} {tout.symbol}, or the swap is cancelled by the chain.</p>}
-      {hook && <p className="sw-note warn">This pool runs a hook contract that HYLQ has not reviewed. The quote includes what the hook takes today; the hook can change that.</p>}
       {!plan && <button type="button" className={`t-btn al-go ${side}`} disabled={busy || parse() === null} onClick={prepare}>{busy ? "Checking…" : `${side === "buy" ? "Buy" : "Sell"} ${base.symbol}`}</button>}
       {plan && (
         <div className="al-plan">
