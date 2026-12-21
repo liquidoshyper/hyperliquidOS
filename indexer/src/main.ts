@@ -6,7 +6,7 @@ import { migrate } from './migrate.js';
 import { PgStore } from './pg-store.js';
 import { syncPositionsStep } from './positions.js';
 import { makeClient, rpcReader } from './rpc.js';
-import { refreshPoolState, refreshPrices, syncTokens } from './state.js';
+import { refreshPoolState, refreshPrices, syncTokenLogos, syncTokens } from './state.js';
 import {
   clearProgress, getProgress, refreshPoolTvl, refreshTokenStats, refreshVolume24h, revaluePools, setProgress, touchedPools,
 } from './stats.js';
@@ -127,6 +127,8 @@ while (!stopping) {
       const upTo = r.checkpoint.blockNumber;
       await refreshPoolState(sql, cfg.chainId, stateBlock);
       await syncTokens(sql, client, cfg.chainId);
+      // Logos are cosmetic: a failed read must never hold the indexer back.
+      await syncTokenLogos(sql, client, cfg.chainId).catch((e) => console.warn('token logos:', e instanceof Error ? e.message : e));
       await refreshPrices(sql, cfg.chainId, upTo);
       stateBlock = upTo;
       lastDerived = Date.now();
