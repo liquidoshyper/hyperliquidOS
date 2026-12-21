@@ -26,7 +26,7 @@ export default async function PositionsPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <div className="t-headrow"><h1 className="t-h1">Positions <span className="t-badge">beta</span></h1>{result && <AutoRefresh seconds={30} />}</div>
-      <p className="t-lead">Uniswap v4 liquidity positions held by a wallet on Elysium.{COLLECT_ENABLED ? " Viewing is read-only; collecting fees or removing liquidity asks your wallet to confirm a transaction." : " Read-only: this page never asks for a signature or sends a transaction."}</p>
+      <p className="t-lead">Uniswap v4 and v3 liquidity positions held by a wallet on Elysium.{COLLECT_ENABLED ? " Viewing is read-only; collecting fees or removing liquidity asks your wallet to confirm a transaction." : " Read-only: this page never asks for a signature or sends a transaction."}</p>
       <form className="t-owner" action="/terminal/positions" method="get">
         <label className="sr" htmlFor="owner">Wallet address</label>
         <input id="owner" name="owner" type="text" inputMode="text" placeholder="0x… wallet address" defaultValue={owner} maxLength={42} spellCheck={false} autoComplete="off" />
@@ -42,7 +42,7 @@ export default async function PositionsPage({ searchParams }: { searchParams: Pr
             <Tile label="Uncollected fees" value={result.feesLive ? usd(fees) : "–"} note={result.feesLive ? "Read from the chain just now" : "The chain could not be reached"} />
           </div>
           {result.positions.length === 0 ? (
-            <p className="t-empty">No open positions found for {short(owner)}. Positions minted after the indexed block, and positions held through other contracts, do not show here yet.</p>
+            <p className="t-empty">No open positions found for {short(owner)}. v4 positions minted after the indexed block, and positions held through other contracts, do not show here yet.</p>
           ) : (
             <div className="t-table-wrap" style={{ marginTop: 16 }}><table className="t-table">
               <thead><tr><th scope="col">Pool</th><th scope="col">Status</th><th scope="col">Price range</th><th scope="col" className="r">Holds</th><th scope="col" className="r">Value</th><th scope="col" className="r">Uncollected fees</th></tr></thead>
@@ -60,17 +60,17 @@ export default async function PositionsPage({ searchParams }: { searchParams: Pr
                   const base = (invert ? p.token1 : p.token0).symbol || "token";
                   const s0 = p.token0.symbol || "token 0", s1 = p.token1.symbol || "token 1";
                   return (
-                    <tr key={p.tokenId + p.poolId + p.tickLower}>
-                      <td><a className="t-rowlink" href={`/terminal/pools/${p.poolId}`}><PairName pool={p} /></a>{p.hooks !== ZERO_ADDRESS && <span className="t-badge hook">hook</span>}<div className="t-sub">#{p.tokenId} · fee {feeLabel(p.fee)}</div></td>
+                    <tr key={p.protocol + p.tokenId + p.poolId + p.tickLower}>
+                      <td><a className="t-rowlink" href={`/terminal/pools/${p.poolId}`}><PairName pool={p} /></a><span className={`t-badge ${p.protocol}`}>{p.protocol}</span>{p.hooks !== ZERO_ADDRESS && <span className="t-badge hook">hook</span>}<div className="t-sub">#{p.tokenId} · fee {feeLabel(p.fee)}</div></td>
                       <td>{p.inRange === null ? "–" : p.inRange ? <span className="t-state in"><i aria-hidden="true" />In range</span> : <span className="t-state out"><i aria-hidden="true" />Out of range</span>}</td>
                       <td>{lo} to {hi}<div className="t-sub">{quote} per {base}</div></td>
                       <td className="r">{num(p.amount0, 4)} {s0}<div className="t-sub">{num(p.amount1, 4)} {s1}</div></td>
                       <td className="r">{usd(p.valueUsd)}</td>
                       <td className="r">{p.fees0 === null ? "–" : <>{num(p.fees0, 6)} {s0}<div className="t-sub">{num(p.fees1, 6)} {s1}{p.feesUsd !== null ? ` · ${usd(p.feesUsd)}` : ""}</div></>}
-                        {COLLECT_ENABLED && p.hooks === ZERO_ADDRESS && ((p.fees0 ?? 0) > 0 || (p.fees1 ?? 0) > 0) && (
+                        {COLLECT_ENABLED && p.protocol === "v4" && ((p.fees0 ?? 0) > 0 || (p.fees1 ?? 0) > 0) && (
                           <CollectButton tokenId={p.tokenId} owner={owner} currency0={p.token0.address} currency1={p.token1.address} fees={`${num(p.fees0, 6)} ${s0} and ${num(p.fees1, 6)} ${s1}`} />
                         )}
-                        {COLLECT_ENABLED && p.hooks === ZERO_ADDRESS && p.token0.decimals !== null && p.token1.decimals !== null && (
+                        {COLLECT_ENABLED && p.protocol === "v4" && p.token0.decimals !== null && p.token1.decimals !== null && (
                           <RemoveLiquidity tokenId={p.tokenId} owner={owner} poolId={p.poolId} tickLower={p.tickLower} tickUpper={p.tickUpper}
                             token0={{ address: p.token0.address, symbol: s0, decimals: p.token0.decimals }} token1={{ address: p.token1.address, symbol: s1, decimals: p.token1.decimals }} />
                         )}</td>
@@ -81,8 +81,8 @@ export default async function PositionsPage({ searchParams }: { searchParams: Pr
             </table></div>
           )}
           <p className="t-foot">
-            Ownership is indexed to block {result.indexedTo?.toLocaleString("en-US") ?? "–"}; a position minted after that block does not show yet.
-            {result.truncated ? " Showing the 100 newest position NFTs." : ""} Only positions made through the Uniswap v4 PositionManager are listed. {COLLECT_ENABLED ? "Fees can be collected and liquidity removed for pools without a hook." : "Collecting fees and rebalancing are not available yet."}
+            Uniswap v4 ownership is indexed to block {result.indexedTo?.toLocaleString("en-US") ?? "–"}; a v4 position minted after that block does not show yet. Uniswap v3 positions are read live from the chain.
+            {result.truncated ? " Only the newest position NFTs are shown (100 for v4, 60 for v3)." : ""} {COLLECT_ENABLED ? "Fees can be collected and liquidity removed here for v4 positions." : ""}
           </p>
         </>
       )}

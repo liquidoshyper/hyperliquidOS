@@ -56,3 +56,40 @@ export function buildSwap(a: { key: PoolKey; zeroForOne: boolean; amountIn: bigi
   const inputs = native ? [v4, encodeAbiParameters([{ type: "address" }, { type: "address" }, { type: "uint256" }], [NATIVE, MSG_SENDER, 0n])] : [v4];
   return { to: UNIVERSAL_ROUTER, data: encodeFunctionData({ abi: routerAbi, functionName: "execute", args: [pack(commands), inputs, a.deadline] }), value: native ? a.amountIn : 0n };
 }
+
+// ---- Uniswap v3 pools, through the same Universal Router ----
+export const V3_QUOTER = "0x204faca1764b154221e35c0d20abb3c525710498" as const; // QuoterV2; its factory() is the v3 factory indexed here
+export const WHYPE = "0xba876237b0f021a6c6d852d6c26e107997cc5e81" as const;
+const CMD3 = { V3_SWAP_EXACT_IN: 0x00, WRAP_ETH: 0x0b, UNWRAP_WETH: 0x0c };
+/** The router's stand-in address for itself. */
+const ADDRESS_THIS = "0x0000000000000000000000000000000000000002";
+
+export const quoterV2Abi = parseAbi([
+  "struct QuoteExactInputSingleParams { address tokenIn; address tokenOut; uint256 amountIn; uint24 fee; uint160 sqrtPriceLimitX96; }",
+  "function quoteExactInputSingle(QuoteExactInputSingleParams params) returns (uint256 amountOut, uint160 sqrtPriceX96After, uint32 initializedTicksCrossed, uint256 gasEstimate)",
+]);
+
+export function quoteCallV3(tokenIn: Hex, tokenOut: Hex, fee: number, amountIn: bigint): { to: Hex; data: Hex } {
+  return { to: V3_QUOTER, data: encodeFunctionData({ abi: quoterV2Abi, functionName: "quoteExactInputSingle", args: [{ tokenIn, tokenOut, amountIn, fee, sqrtPriceLimitX96: 0n }] }) };
+}
+
+/**
+ * Exact-input swap in one v3 pool. When the side paid in is WHYPE the sender pays native HYPE and the
+ * router wraps it; when the side received is WHYPE the router unwraps it and sends native HYPE.
+ * Any other token paid in is pulled through Permit2.
+ */
+export function buildSwapV3(a: { tokenIn: Hex; tokenOut: Hex; fee: number; amountIn: bigint; minOut: bigint; deadline: bigint }): Tx {
+  const nativeIn = a.tokenIn.toLowerCase() === WHYPE, nativeOut = a.tokenOut.toLowerCase() === WHYPE;
+  const path = `0x${a.tokenIn.slice(2)}${a.fee.toString(16).padStart(6, "0")}${a.tokenOut.slice(2)}`.toLowerCase() as Hex;
+  const swap = encodeAbiParameters(
+    // This router version takes a sixth field, per-hop price limits; live swaps leave it empty.
+    [{ type: "address" }, { type: "uint256" }, { type: "uint256" }, { type: "bytes" }, { type: "bool" }, { type: "uint256[]" }],
+    [nativeOut ? ADDRESS_THIS : MSG_SENDER, a.amountIn, a.minOut, path, !nativeIn, []],
+  );
+  const two = [{ type: "address" }, { type: "uint256" }] as const;
+  const commands: number[] = [], inputs: Hex[] = [];
+  if (nativeIn) { commands.push(CMD3.WRAP_ETH); inputs.push(encodeAbiParameters(two, [ADDRESS_THIS, a.amountIn])); }
+  commands.push(CMD3.V3_SWAP_EXACT_IN); inputs.push(swap);
+  if (nativeOut) { commands.push(CMD3.UNWRAP_WETH); inputs.push(encodeAbiParameters(two, [MSG_SENDER, a.minOut])); }
+  return { to: UNIVERSAL_ROUTER, data: encodeFunctionData({ abi: routerAbi, functionName: "execute", args: [pack(commands), inputs, a.deadline] }), value: nativeIn ? a.amountIn : 0n };
+}
