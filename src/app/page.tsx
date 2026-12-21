@@ -36,7 +36,8 @@ const STEPS = [
   { n: "03", t: "Act", d: "When position tools arrive, every action is previewed and approved in your wallet. HYLQ never holds funds." },
 ];
 
-const TICKER = ["LIVE ON ELYSIUM", "UNISWAP V4", "ON-CHAIN DATA", "NON-CUSTODIAL", "LIQUIDITYOS", "OPEN TERMINAL"];
+// Names in the strip; `icon` is a file in /public/icons. Kinetiq and Elysium have no logo file in the repo yet.
+const TICKER: { name: string; icon?: string }[] = [{ name: "HYPERLIQUID", icon: "hype" }, { name: "KINETIQ" }, { name: "ELYSIUM" }, { name: "UNISWAP", icon: "uniswap" }];
 
 async function liveData(): Promise<{ status: Status | null; overview: Overview | null; pools: PoolRow[]; label: string }> {
   try {
@@ -121,7 +122,7 @@ export default async function Home() {
 
       <div className="marquee" aria-hidden="true">
         <div className="marquee-track">
-          {[0, 1].map((k) => <span key={k}>{TICKER.map((w) => <b key={w}>{w}<i /></b>)}</span>)}
+          {[0, 1, 2, 3].map((k) => <span key={k}>{TICKER.map((w) => <b key={w.name}>{w.icon ? <img src={`/icons/${w.icon}.svg`} alt="" width={22} height={22} /> : <em />}{w.name}</b>)}</span>)}
         </div>
       </div>
 

@@ -197,7 +197,7 @@ button:disabled { opacity: .55; cursor: wait; }
 .marquee-track { display: flex; width: max-content; animation: slide 38s linear infinite; }
 .marquee-track span { display: flex; }
 .marquee b { display: inline-flex; align-items: center; font-size: 13px; font-weight: 700; letter-spacing: .34em; color: #5f717c; white-space: nowrap; }
-.marquee b i { width: 6px; height: 6px; margin: 0 34px; background: var(--primary); transform: rotate(45deg); opacity: .8; }
+.marquee b { margin: 0 38px; color: #8fa3ad; } .marquee b img { width: 22px; height: 22px; margin-right: 14px; } .marquee b em { width: 7px; height: 7px; margin-right: 16px; background: var(--primary); transform: rotate(45deg); opacity: .8; }
 @keyframes slide { to { transform: translateX(-50%); } }
 
 /* ---------- motion: section heads (focus pull) ---------- */
