@@ -1,20 +1,25 @@
 "use client";
 import { useRef, useState } from "react";
 import { decodeFunctionResult, encodeFunctionData, formatUnits, parseUnits } from "viem";
-import { POSITION_MANAGER } from "@/lib/terminal/collect";
+import { buildMintV3, POSITION_MANAGER, V3_POSITION_MANAGER, v3PoolAbi } from "@/lib/terminal/collect";
 import { EXPLORER, short } from "@/lib/terminal/format";
 import { alignTick, amountsForLiquidity, buildApprovals, buildMint, erc20Abi, type Hex, liquidityForAmounts, PERMIT2, permit2Abi, type PoolKey, STATE_VIEW, stateViewAbi, type Tx } from "@/lib/terminal/liquidity-tx";
 import { dryRun, type Eth, mined, readCall, sendTx, session } from "@/lib/terminal/wallet";
 
 const NATIVE = "0x0000000000000000000000000000000000000000";
+const WHYPE = "0xba876237b0f021a6c6d852d6c26e107997cc5e81"; // v3 pools hold wrapped HYPE; the wallet pays it in plain HYPE
 const RANGES = [{ label: "Full range", pct: 0 }, { label: "±50%", pct: 50 }, { label: "±20%", pct: 20 }, { label: "±10%", pct: 10 }];
 const SLIPPAGE_BPS = 100n; // the pool may take up to 1% more than quoted if the price moves before mining
 
 interface Plan { from: Hex; eth: Eth; steps: { label: string; tx: Tx }[]; need0: bigint; need1: bigint; max0: bigint; max1: bigint; lo: number; hi: number }
 type Token = { address: string; symbol: string; decimals: number };
 
-/** Opens a new Uniswap v4 position in this pool from the visitor's wallet. Every transaction is previewed before the wallet is asked. */
-export function AddLiquidity({ poolId, poolKey, token0, token1 }: { poolId: string; poolKey: PoolKey; token0: Token; token1: Token }) {
+/** Opens a new Uniswap v4 or v3 position in this pool from the visitor's wallet. Every transaction is previewed before the wallet is asked. */
+export function AddLiquidity({ poolId, poolKey, token0: raw0, token1: raw1, protocol = "v4" }: { poolId: string; poolKey: PoolKey; token0: Token; token1: Token; protocol?: "v3" | "v4" }) {
+  const v3 = protocol === "v3";
+  const isNative = (t: Token) => t.address.toLowerCase() === (v3 ? WHYPE : NATIVE);
+  const plain = (t: Token) => (v3 && isNative(t) ? { ...t, symbol: "HYPE" } : t);
+  const token0 = plain(raw0), token1 = plain(raw1);
   const dialog = useRef<HTMLDialogElement>(null);
   const [range, setRange] = useState(0);
   const [side, setSide] = useState<0 | 1>(0);
@@ -35,7 +40,9 @@ export function AddLiquidity({ poolId, poolKey, token0, token1 }: { poolId: stri
       try { want = parseUnits(amount.trim().replace(",", "."), tok.decimals); } catch { throw new Error("Enter an amount as a number."); }
       if (want <= 0n) throw new Error("Enter an amount above zero.");
       const { eth, from } = await session();
-      const slot = decodeFunctionResult({ abi: stateViewAbi, functionName: "getSlot0", data: await readCall(eth, STATE_VIEW, encodeFunctionData({ abi: stateViewAbi, functionName: "getSlot0", args: [poolId as Hex] })) });
+      const slot = v3
+        ? decodeFunctionResult({ abi: v3PoolAbi, functionName: "slot0", data: await readCall(eth, poolId as Hex, encodeFunctionData({ abi: v3PoolAbi, functionName: "slot0" })) })
+        : decodeFunctionResult({ abi: stateViewAbi, functionName: "getSlot0", data: await readCall(eth, STATE_VIEW, encodeFunctionData({ abi: stateViewAbi, functionName: "getSlot0", args: [poolId as Hex] })) });
       const sqrtP = slot[0], tick = slot[1];
       if (sqrtP === 0n) throw new Error("This pool is not initialised.");
       const pct = RANGES[range].pct, sp = poolKey.tickSpacing;
@@ -45,23 +52,32 @@ export function AddLiquidity({ poolId, poolKey, token0, token1 }: { poolId: stri
       const liquidity = liquidityForAmounts(sqrtP, lo, hi, side === 0 ? want : HUGE, side === 1 ? want : HUGE);
       if (liquidity <= 0n) throw new Error("That amount is too small for this range.");
       const need = amountsForLiquidity(sqrtP, lo, hi, liquidity);
-      const max0 = need.amount0 + (need.amount0 * SLIPPAGE_BPS) / 10_000n + 1n, max1 = need.amount1 + (need.amount1 * SLIPPAGE_BPS) / 10_000n + 1n;
+      // v4 settles an exact liquidity and may take up to 1% more; v3 takes at most the quoted amounts and reverts below 99% of them.
+      const room = (v: bigint) => (v3 ? v : v + (v * SLIPPAGE_BPS) / 10_000n + 1n);
+      const max0 = room(need.amount0), max1 = room(need.amount1);
       const steps: Plan["steps"] = [];
       const expiry = Math.floor(Date.now() / 1000) + 1800;
       for (const [t, max] of [[token0, max0], [token1, max1]] as const) {
-        const native = t.address.toLowerCase() === NATIVE;
+        const native = isNative(t);
         const bal = native
           ? BigInt((await eth.request({ method: "eth_getBalance", params: [from, "latest"] })) as string)
           : decodeFunctionResult({ abi: erc20Abi, functionName: "balanceOf", data: await readCall(eth, t.address, encodeFunctionData({ abi: erc20Abi, functionName: "balanceOf", args: [from] })) });
         if (bal < max) throw new Error(`Not enough ${t.symbol}: this needs up to ${fmt(max, t)} and the wallet holds ${fmt(bal, t)}.`);
         if (native || max === 0n) continue;
+        if (v3) {
+          const a = decodeFunctionResult({ abi: erc20Abi, functionName: "allowance", data: await readCall(eth, t.address, encodeFunctionData({ abi: erc20Abi, functionName: "allowance", args: [from, V3_POSITION_MANAGER] })) });
+          if (a < max) steps.push({ label: `Allow the v3 position manager to move up to ${fmt(max, t)} ${t.symbol}`, tx: { to: t.address as Hex, data: encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [V3_POSITION_MANAGER, max] }), value: 0n } });
+          continue;
+        }
         const ap = buildApprovals(t.address as Hex, max, expiry);
         const a1 = decodeFunctionResult({ abi: erc20Abi, functionName: "allowance", data: await readCall(eth, t.address, encodeFunctionData({ abi: erc20Abi, functionName: "allowance", args: [from, PERMIT2] })) });
         if (a1 < max) steps.push({ label: `Allow Permit2 to move up to ${fmt(max, t)} ${t.symbol}`, tx: ap.erc20 });
         const a2 = decodeFunctionResult({ abi: permit2Abi, functionName: "allowance", data: await readCall(eth, PERMIT2, encodeFunctionData({ abi: permit2Abi, functionName: "allowance", args: [from, t.address as Hex, POSITION_MANAGER] })) });
         if (a2[0] < max || a2[1] < Math.floor(Date.now() / 1000) + 300) steps.push({ label: `Allow the PositionManager to use that ${t.symbol} for 30 minutes`, tx: ap.permit2 });
       }
-      steps.push({ label: "Add liquidity", tx: buildMint({ key: poolKey, tickLower: lo, tickUpper: hi, liquidity, amount0Max: max0, amount1Max: max1, owner: from, deadline: BigInt(Math.floor(Date.now() / 1000) + 900) }) });
+      const deadline = BigInt(Math.floor(Date.now() / 1000) + 900), min = (v: bigint) => (v * (10_000n - SLIPPAGE_BPS)) / 10_000n;
+      if (v3) steps.push({ label: "Add liquidity", tx: buildMintV3({ token0: token0.address as Hex, token1: token1.address as Hex, fee: poolKey.fee, tickLower: lo, tickUpper: hi, amount0Desired: max0, amount1Desired: max1, amount0Min: min(max0), amount1Min: min(max1), recipient: from, deadline, value: isNative(token0) ? max0 : isNative(token1) ? max1 : 0n }) });
+      else steps.push({ label: "Add liquidity", tx: buildMint({ key: poolKey, tickLower: lo, tickUpper: hi, liquidity, amount0Max: max0, amount1Max: max1, owner: from, deadline: BigInt(Math.floor(Date.now() / 1000) + 900) }) });
       setPlan({ from, eth, steps, need0: need.amount0, need1: need.amount1, max0, max1, lo, hi });
     } catch (e) { setMsg(e instanceof Error ? e.message : "Something went wrong. Nothing was sent."); }
     finally { setBusy(false); }
@@ -90,7 +106,7 @@ export function AddLiquidity({ poolId, poolKey, token0, token1 }: { poolId: stri
       <dialog ref={dialog} className="cw al" aria-label="Add liquidity" onClick={(e) => { if (e.target === dialog.current) dialog.current?.close(); }}>
         <div className="cw-box">
           <div className="cw-head"><h2>Add liquidity</h2><button type="button" className="cw-x" aria-label="Close" onClick={() => dialog.current?.close()}>×</button></div>
-          <p className="cw-lead">{token0.symbol} / {token1.symbol} on Uniswap v4. Your wallet confirms every step.</p>
+          <p className="cw-lead">{token0.symbol} / {token1.symbol} on Uniswap {protocol}. Your wallet confirms every step.</p>
           <fieldset className="al-set" disabled={busy || (plan !== null && done > 0)}>
             <legend>Price range</legend>
             <div className="al-seg">{RANGES.map((r, i) => <button key={r.label} type="button" aria-pressed={range === i} onClick={() => { setRange(i); reset(); }}>{r.label}</button>)}</div>
@@ -105,7 +121,7 @@ export function AddLiquidity({ poolId, poolKey, token0, token1 }: { poolId: stri
             <div className="al-plan">
               <dl>
                 <div><dt>You deposit about</dt><dd>{fmt(plan.need0, token0)} {token0.symbol} + {fmt(plan.need1, token1)} {token1.symbol}</dd></div>
-                <div><dt>At most (1% price room)</dt><dd>{fmt(plan.max0, token0)} {token0.symbol} + {fmt(plan.max1, token1)} {token1.symbol}</dd></div>
+                <div><dt>{v3 ? "At least 99% of that, at most" : "At most (1% price room)"}</dt><dd>{fmt(plan.max0, token0)} {token0.symbol} + {fmt(plan.max1, token1)} {token1.symbol}</dd></div>
                 <div><dt>Position goes to</dt><dd>{short(plan.from)}</dd></div>
               </dl>
               <ol>{plan.steps.map((s, i) => <li key={i} className={i < done ? "ok" : i === done ? "now" : ""}>{s.label}</li>)}</ol>
