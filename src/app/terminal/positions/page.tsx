@@ -67,11 +67,11 @@ export default async function PositionsPage({ searchParams }: { searchParams: Pr
                       <td className="r">{num(p.amount0, 4)} {s0}<div className="t-sub">{num(p.amount1, 4)} {s1}</div></td>
                       <td className="r">{usd(p.valueUsd)}</td>
                       <td className="r">{p.fees0 === null ? "–" : <>{num(p.fees0, 6)} {s0}<div className="t-sub">{num(p.fees1, 6)} {s1}{p.feesUsd !== null ? ` · ${usd(p.feesUsd)}` : ""}</div></>}
-                        {COLLECT_ENABLED && p.protocol === "v4" && ((p.fees0 ?? 0) > 0 || (p.fees1 ?? 0) > 0) && (
-                          <CollectButton tokenId={p.tokenId} owner={owner} currency0={p.token0.address} currency1={p.token1.address} fees={`${num(p.fees0, 6)} ${s0} and ${num(p.fees1, 6)} ${s1}`} />
+                        {COLLECT_ENABLED && ((p.fees0 ?? 0) > 0 || (p.fees1 ?? 0) > 0) && (
+                          <CollectButton protocol={p.protocol} tokenId={p.tokenId} owner={owner} currency0={p.token0.address} currency1={p.token1.address} fees={`${num(p.fees0, 6)} ${s0} and ${num(p.fees1, 6)} ${s1}`} />
                         )}
-                        {COLLECT_ENABLED && p.protocol === "v4" && p.token0.decimals !== null && p.token1.decimals !== null && (
-                          <RemoveLiquidity tokenId={p.tokenId} owner={owner} poolId={p.poolId} tickLower={p.tickLower} tickUpper={p.tickUpper}
+                        {COLLECT_ENABLED && p.token0.decimals !== null && p.token1.decimals !== null && (
+                          <RemoveLiquidity protocol={p.protocol} tokenId={p.tokenId} owner={owner} poolId={p.poolId} tickLower={p.tickLower} tickUpper={p.tickUpper}
                             token0={{ address: p.token0.address, symbol: s0, decimals: p.token0.decimals }} token1={{ address: p.token1.address, symbol: s1, decimals: p.token1.decimals }} />
                         )}</td>
                     </tr>
@@ -82,7 +82,7 @@ export default async function PositionsPage({ searchParams }: { searchParams: Pr
           )}
           <p className="t-foot">
             Uniswap v4 ownership is indexed to block {result.indexedTo?.toLocaleString("en-US") ?? "–"}; a v4 position minted after that block does not show yet. Uniswap v3 positions are read live from the chain.
-            {result.truncated ? " Only the newest position NFTs are shown (100 for v4, 60 for v3)." : ""} {COLLECT_ENABLED ? "Fees can be collected and liquidity removed here for v4 positions." : ""}
+            {result.truncated ? " Only the newest position NFTs are shown (100 for v4, 60 for v3)." : ""} {COLLECT_ENABLED ? "Fees can be collected and liquidity removed here." : ""}
           </p>
         </>
       )}

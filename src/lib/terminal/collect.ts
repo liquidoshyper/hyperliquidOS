@@ -35,3 +35,31 @@ export function buildCollect(req: CollectRequest): { to: `0x${string}`; data: `0
   const unlockData = encodeAbiParameters([{ type: "bytes" }, { type: "bytes[]" }], [actions, [decrease, take]]);
   return { to: POSITION_MANAGER, data: encodeFunctionData({ abi: positionManager, functionName: "modifyLiquidities", args: [unlockData, req.deadline] }), value: 0n };
 }
+
+/** Uniswap v3 NonfungiblePositionManager on Elysium. v3 collect and remove transactions go only here. */
+export const V3_POSITION_MANAGER = "0xF025e0Fe9E331A0eF05c2ad3C4E9C64b625cda6f" as const;
+const MAX128 = (1n << 128n) - 1n;
+export const v3ManagerAbi = parseAbi([
+  "struct CollectParams { uint256 tokenId; address recipient; uint128 amount0Max; uint128 amount1Max; }",
+  "struct DecreaseParams { uint256 tokenId; uint128 liquidity; uint256 amount0Min; uint256 amount1Min; uint256 deadline; }",
+  "function collect(CollectParams params) payable returns (uint256 amount0, uint256 amount1)",
+  "function decreaseLiquidity(DecreaseParams params) payable returns (uint256 amount0, uint256 amount1)",
+  "function multicall(bytes[] data) payable returns (bytes[] results)",
+  "function positions(uint256 tokenId) view returns (uint96 nonce, address operator, address token0, address token1, uint24 fee, int24 tickLower, int24 tickUpper, uint128 liquidity, uint256 feeGrowthInside0LastX128, uint256 feeGrowthInside1LastX128, uint128 tokensOwed0, uint128 tokensOwed1)",
+]);
+export const v3PoolAbi = parseAbi(["function slot0() view returns (uint160 sqrtPriceX96, int24 tick, uint16 observationIndex, uint16 observationCardinality, uint16 observationCardinalityNext, uint8 feeProtocol, bool unlocked)"]);
+
+function collectV3Data(tokenId: bigint, recipient: `0x${string}`) {
+  return encodeFunctionData({ abi: v3ManagerAbi, functionName: "collect", args: [{ tokenId, recipient, amount0Max: MAX128, amount1Max: MAX128 }] });
+}
+
+/** Collects everything a v3 position is owed to the recipient. Liquidity stays; WHYPE arrives as WHYPE. */
+export function buildCollectV3(req: { tokenId: bigint; recipient: `0x${string}` }): { to: `0x${string}`; data: `0x${string}`; value: 0n } {
+  return { to: V3_POSITION_MANAGER, data: collectV3Data(req.tokenId, req.recipient), value: 0n };
+}
+
+/** Withdraws `liquidity` from a v3 position and pays it out, with the fees, in the same transaction. */
+export function buildDecreaseV3(req: { tokenId: bigint; liquidity: bigint; amount0Min: bigint; amount1Min: bigint; recipient: `0x${string}`; deadline: bigint }): { to: `0x${string}`; data: `0x${string}`; value: 0n } {
+  const decrease = encodeFunctionData({ abi: v3ManagerAbi, functionName: "decreaseLiquidity", args: [{ tokenId: req.tokenId, liquidity: req.liquidity, amount0Min: req.amount0Min, amount1Min: req.amount1Min, deadline: req.deadline }] });
+  return { to: V3_POSITION_MANAGER, data: encodeFunctionData({ abi: v3ManagerAbi, functionName: "multicall", args: [[decrease, collectV3Data(req.tokenId, req.recipient)]] }), value: 0n };
+}
