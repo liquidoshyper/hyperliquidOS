@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { buildCollect, ELYSIUM_CHAIN_ID, POSITION_MANAGER } from "@/lib/terminal/collect";
+import { buildCollect, buildCollectV3, ELYSIUM_CHAIN_ID, POSITION_MANAGER, V3_POSITION_MANAGER } from "@/lib/terminal/collect";
 import { EXPLORER, short } from "@/lib/terminal/format";
 import { resolveProvider } from "@/lib/terminal/wallet";
 
@@ -16,7 +16,7 @@ const CHAIN_HEX = "0x" + ELYSIUM_CHAIN_ID.toString(16);
  * Collects one position's earned fees. The wallet is asked for an address, the transaction is dry-run
  * against the chain, the person sees exactly what will be sent, and only then is the wallet asked to sign.
  */
-export function CollectButton(props: { tokenId: string; owner: string; currency0: string; currency1: string; fees: string }) {
+export function CollectButton(props: { tokenId: string; owner: string; currency0: string; currency1: string; fees: string; protocol?: "v3" | "v4" }) {
   const [step, setStep] = useState<Step>({ at: "idle" });
   const fail = (text: string) => setStep({ at: "error", text });
 
@@ -33,13 +33,15 @@ export function CollectButton(props: { tokenId: string; owner: string; currency0
         try { await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: CHAIN_HEX }] }); }
         catch { return fail("Switch the wallet to Elysium and try again."); }
       }
-      const built = buildCollect({
-        tokenId: BigInt(props.tokenId),
-        currency0: props.currency0 as `0x${string}`,
-        currency1: props.currency1 as `0x${string}`,
-        recipient: from as `0x${string}`,
-        deadline: BigInt(Math.floor(Date.now() / 1000) + 600),
-      });
+      const built = props.protocol === "v3"
+        ? buildCollectV3({ tokenId: BigInt(props.tokenId), recipient: from as `0x${string}` })
+        : buildCollect({
+            tokenId: BigInt(props.tokenId),
+            currency0: props.currency0 as `0x${string}`,
+            currency1: props.currency1 as `0x${string}`,
+            recipient: from as `0x${string}`,
+            deadline: BigInt(Math.floor(Date.now() / 1000) + 600),
+          });
       const tx = { from, to: built.to, data: built.data, value: "0x0" };
       // Dry run: if the chain would reject it, stop before the wallet is ever asked to sign.
       try { await eth.request({ method: "eth_call", params: [tx, "latest"] }); }
@@ -60,7 +62,7 @@ export function CollectButton(props: { tokenId: string; owner: string; currency0
   if (step.at === "preview") return (
     <div className="t-collect" role="group" aria-label={`Collect fees from position ${props.tokenId}`}>
       <div>Collect about <b>{props.fees}</b> to {short(step.tx.from)}.</div>
-      <div className="t-sub">Sent to Uniswap v4 PositionManager {short(POSITION_MANAGER)}. No token approval, no HYPE sent besides gas, liquidity stays in place.</div>
+      <div className="t-sub">Sent to Uniswap {props.protocol === "v3" ? `v3 position manager ${short(V3_POSITION_MANAGER)}` : `v4 PositionManager ${short(POSITION_MANAGER)}`}. No token approval, no HYPE sent besides gas, liquidity stays in place.</div>
       <button type="button" className="t-btn" onClick={() => send(step.tx)}>Confirm in wallet</button>
       <button type="button" className="t-btn ghost" onClick={() => setStep({ at: "idle" })}>Cancel</button>
     </div>
