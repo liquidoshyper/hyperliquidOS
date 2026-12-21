@@ -63,3 +63,21 @@ export function buildDecreaseV3(req: { tokenId: bigint; liquidity: bigint; amoun
   const decrease = encodeFunctionData({ abi: v3ManagerAbi, functionName: "decreaseLiquidity", args: [{ tokenId: req.tokenId, liquidity: req.liquidity, amount0Min: req.amount0Min, amount1Min: req.amount1Min, deadline: req.deadline }] });
   return { to: V3_POSITION_MANAGER, data: encodeFunctionData({ abi: v3ManagerAbi, functionName: "multicall", args: [[decrease, collectV3Data(req.tokenId, req.recipient)]] }), value: 0n };
 }
+
+const v3MintAbi = parseAbi([
+  "struct MintParams { address token0; address token1; uint24 fee; int24 tickLower; int24 tickUpper; uint256 amount0Desired; uint256 amount1Desired; uint256 amount0Min; uint256 amount1Min; address recipient; uint256 deadline; }",
+  "function mint(MintParams params) payable returns (uint256 tokenId, uint128 liquidity, uint256 amount0, uint256 amount1)",
+  "function refundETH() payable",
+  "function multicall(bytes[] data) payable returns (bytes[] results)",
+]);
+
+/**
+ * Opens a new v3 position owned by `recipient`. `value` is the HYPE sent to pay the WHYPE side (0 when
+ * neither token is WHYPE or the wallet pays in WHYPE); whatever the mint does not use is refunded.
+ */
+export function buildMintV3(a: { token0: `0x${string}`; token1: `0x${string}`; fee: number; tickLower: number; tickUpper: number; amount0Desired: bigint; amount1Desired: bigint; amount0Min: bigint; amount1Min: bigint; recipient: `0x${string}`; deadline: bigint; value: bigint }): { to: `0x${string}`; data: `0x${string}`; value: bigint } {
+  const { value, ...params } = a;
+  const mint = encodeFunctionData({ abi: v3MintAbi, functionName: "mint", args: [params] });
+  if (value === 0n) return { to: V3_POSITION_MANAGER, data: mint, value };
+  return { to: V3_POSITION_MANAGER, data: encodeFunctionData({ abi: v3MintAbi, functionName: "multicall", args: [[mint, encodeFunctionData({ abi: v3MintAbi, functionName: "refundETH" })]] }), value };
+}
