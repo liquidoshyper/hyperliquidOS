@@ -105,6 +105,38 @@ export async function syncTokens(sql: Sql, client: PublicClient, chainId: number
   return added;
 }
 
+const logoAbi = parseAbi(['function logo() view returns (string)']);
+
+/**
+ * Reduce what a token contract reports as its logo to an IPFS reference, "<cid>" or "<cid>/<path>".
+ * Anything else (plain web links, data URIs, junk) is dropped: an IPFS id names its content, a web link does not.
+ */
+export function ipfsRef(v: unknown): string | null {
+  if (typeof v !== 'string' || v.length > 400) return null;
+  const m = /(?:^ipfs:\/\/(?:ipfs\/)?|\/ipfs\/)((?:Qm[1-9A-HJ-NP-Za-km-z]{44}|b[a-z2-7]{50,80}))((?:\/(?!\.{1,2}(?:\/|$|[?#]))[A-Za-z0-9._~-]{1,80}){0,4})\/?(?:[?#].*)?$/.exec(v.trim());
+  return m ? m[1] + m[2] : null;
+}
+
+/** Ask tokens not asked yet for their logo(). Returns how many were asked. */
+export async function syncTokenLogos(sql: Sql, client: PublicClient, chainId: number, max = 6000, batchSize = 300): Promise<number> {
+  const rows = await sql`
+    SELECT address FROM tokens WHERE chain_id = ${chainId} AND logo_checked_at IS NULL AND address <> ${ZERO} LIMIT ${max}`;
+  for (let i = 0; i < rows.length; i += batchSize) {
+    const batch = rows.slice(i, i + batchSize).map((r) => r.address as Hex);
+    const results = await client.multicall({
+      multicallAddress: ELYSIUM.multicall3,
+      allowFailure: true,
+      contracts: batch.map((address) => ({ address, abi: logoAbi, functionName: 'logo' } as const)),
+    });
+    const logos = results.map((r) => (r.status === 'success' ? ipfsRef(r.result) : null));
+    await sql`
+      UPDATE tokens t SET logo = x.logo, logo_checked_at = now()
+      FROM unnest(${batch as string[]}::text[], ${logos}::text[]) AS x(address, logo)
+      WHERE t.chain_id = ${chainId} AND t.address = x.address`;
+  }
+  return rows.length;
+}
+
 /** Recompute every token's USD price from pool_state and replace token_prices. */
 export async function refreshPrices(sql: Sql, chainId: number, block: bigint, minDepthUsd = 1000n): Promise<number> {
   const rows = await sql`

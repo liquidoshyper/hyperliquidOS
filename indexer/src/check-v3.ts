@@ -35,7 +35,7 @@ for (let i = 0; i < rows.length; i += 100) {
   part.forEach((r, k) => {
     const a = res[k * 2], b = res[k * 2 + 1];
     if (a.status !== 'success' || b.status !== 'success') { bad++; console.log('call failed', r.pool_id); return; }
-    const [sp, tick] = a.result as readonly [bigint, number];
+    const [sp, tick] = a.result as unknown as readonly [bigint, number];
     if (sp.toString() !== r.sp || tick !== r.tick || (b.result as bigint).toString() !== r.l) {
       bad++;
       console.log('MISMATCH', r.pool_id, 'price', r.sp, sp.toString(), 'tick', r.tick, tick, 'liquidity', r.l, (b.result as bigint).toString());
