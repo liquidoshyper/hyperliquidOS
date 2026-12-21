@@ -1,0 +1,58 @@
+import { encodeAbiParameters, encodeFunctionData, parseAbi } from "viem";
+import type { Hex, PoolKey, Tx } from "./liquidity-tx";
+
+// Uniswap's Universal Router and v4 Quoter on Elysium. Both were checked on chain: the router is the
+// busiest swap sender and points at the PoolManager and PositionManager used here; the quoter points
+// at the same PoolManager.
+export const UNIVERSAL_ROUTER = "0xa13f7611115752deb2b13813bdde16a5073e4b45" as const;
+export const V4_QUOTER = "0x379f556c5a748bd7cc9baf0f7a344094ac1814f5" as const;
+const NATIVE = "0x0000000000000000000000000000000000000000";
+
+// Universal Router command codes, and v4 router action codes, as used by live swaps on Elysium.
+const CMD = { SWEEP: 0x04, V4_SWAP: 0x10 };
+const ACT = { SWAP_EXACT_IN: 0x07, SETTLE_ALL: 0x0c, TAKE_ALL: 0x0f };
+/** The router's stand-in address for "whoever sent this transaction". */
+const MSG_SENDER = "0x0000000000000000000000000000000000000001";
+
+const routerAbi = parseAbi(["function execute(bytes commands, bytes[] inputs, uint256 deadline) payable"]);
+export const quoterAbi = parseAbi([
+  "struct PoolKey { address currency0; address currency1; uint24 fee; int24 tickSpacing; address hooks; }",
+  "struct QuoteExactSingleParams { PoolKey poolKey; bool zeroForOne; uint128 exactAmount; bytes hookData; }",
+  "function quoteExactInputSingle(QuoteExactSingleParams params) returns (uint256 amountOut, uint256 gasEstimate)",
+]);
+
+const pack = (codes: number[]) => `0x${codes.map((c) => c.toString(16).padStart(2, "0")).join("")}` as Hex;
+
+/** Call data that asks the quoter what `amountIn` buys right now, hooks included. Meant for eth_call. */
+export function quoteCall(key: PoolKey, zeroForOne: boolean, amountIn: bigint): { to: Hex; data: Hex } {
+  return { to: V4_QUOTER, data: encodeFunctionData({ abi: quoterAbi, functionName: "quoteExactInputSingle", args: [{ poolKey: key, zeroForOne, exactAmount: amountIn, hookData: "0x" }] }) };
+}
+
+/**
+ * Swaps exactly `amountIn` of one side of the pool for at least `minOut` of the other, paid from and
+ * delivered to the sender. Native HYPE is sent as value; an ERC-20 is pulled through Permit2.
+ */
+export function buildSwap(a: { key: PoolKey; zeroForOne: boolean; amountIn: bigint; minOut: bigint; deadline: bigint }): Tx {
+  const tokenIn = a.zeroForOne ? a.key.currency0 : a.key.currency1;
+  const tokenOut = a.zeroForOne ? a.key.currency1 : a.key.currency0;
+  const swap = encodeAbiParameters(
+    [{
+      type: "tuple",
+      components: [
+        { name: "currencyIn", type: "address" },
+        { name: "path", type: "tuple[]", components: [{ name: "intermediateCurrency", type: "address" }, { name: "fee", type: "uint24" }, { name: "tickSpacing", type: "int24" }, { name: "hooks", type: "address" }, { name: "hookData", type: "bytes" }] },
+        { name: "maxHopSlippage", type: "uint256[]" },
+        { name: "amountIn", type: "uint128" },
+        { name: "amountOutMinimum", type: "uint128" },
+      ],
+    }],
+    [{ currencyIn: tokenIn, path: [{ intermediateCurrency: tokenOut, fee: a.key.fee, tickSpacing: a.key.tickSpacing, hooks: a.key.hooks, hookData: "0x" }], maxHopSlippage: [], amountIn: a.amountIn, amountOutMinimum: a.minOut }],
+  );
+  const settle = encodeAbiParameters([{ type: "address" }, { type: "uint256" }], [tokenIn, a.amountIn]);
+  const take = encodeAbiParameters([{ type: "address" }, { type: "uint256" }], [tokenOut, a.minOut]);
+  const v4 = encodeAbiParameters([{ type: "bytes" }, { type: "bytes[]" }], [pack([ACT.SWAP_EXACT_IN, ACT.SETTLE_ALL, ACT.TAKE_ALL]), [swap, settle, take]]);
+  const native = tokenIn.toLowerCase() === NATIVE;
+  const commands = native ? [CMD.V4_SWAP, CMD.SWEEP] : [CMD.V4_SWAP];
+  const inputs = native ? [v4, encodeAbiParameters([{ type: "address" }, { type: "address" }, { type: "uint256" }], [NATIVE, MSG_SENDER, 0n])] : [v4];
+  return { to: UNIVERSAL_ROUTER, data: encodeFunctionData({ abi: routerAbi, functionName: "execute", args: [pack(commands), inputs, a.deadline] }), value: native ? a.amountIn : 0n };
+}

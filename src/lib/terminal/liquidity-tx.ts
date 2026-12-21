@@ -79,10 +79,10 @@ export function buildDecrease(a: { tokenId: bigint; liquidity: bigint; amount0Mi
   return unlock([A.DECREASE_LIQUIDITY, A.TAKE_PAIR], [dec, take], a.deadline);
 }
 
-/** The two approvals an ERC-20 needs before the PositionManager can pull it: token to Permit2, then Permit2 to the PositionManager. Exact amounts, short expiry. */
-export function buildApprovals(token: Hex, amount: bigint, expiration: number): { erc20: Tx; permit2: Tx } {
+/** The two approvals an ERC-20 needs before a Uniswap contract can pull it: token to Permit2, then Permit2 to the spender (the PositionManager unless another is named). Exact amounts, short expiry. */
+export function buildApprovals(token: Hex, amount: bigint, expiration: number, spender: Hex = POSITION_MANAGER): { erc20: Tx; permit2: Tx } {
   return {
     erc20: { to: token, data: encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [PERMIT2, amount] }), value: 0n },
-    permit2: { to: PERMIT2, data: encodeFunctionData({ abi: permit2Abi, functionName: "approve", args: [token, POSITION_MANAGER, amount, expiration] }), value: 0n },
+    permit2: { to: PERMIT2, data: encodeFunctionData({ abi: permit2Abi, functionName: "approve", args: [token, spender, amount, expiration] }), value: 0n },
   };
 }
