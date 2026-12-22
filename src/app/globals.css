@@ -873,3 +873,19 @@ dialog.al .al-go { white-space: normal; height: auto; min-height: 44px; padding-
   .mx-hero .mx-rail { padding-top: 370px; }
   .mx-fl.f0 { bottom: 300px; } .mx-fl.f1 { bottom: 410px; }
 }
+
+/* ---- Terminal: side menu can be hidden to an icon rail (desktop) ---- */
+.sh { transition: grid-template-columns .28s cubic-bezier(.2,.8,.2,1); }
+.sh-side { scrollbar-width: none; } .sh-side::-webkit-scrollbar { display: none; }
+.sh-toggle { display: grid; place-items: center; width: 36px; height: 36px; margin-left: -6px; border-radius: 10px; border: 1px solid rgba(160,230,235,.14); background: rgba(160,230,235,.05); color: #B5C2CB; cursor: pointer; transition: background .18s, color .18s, border-color .18s; }
+.sh-toggle:hover { color: var(--text); background: rgba(0,245,184,.1); border-color: rgba(0,245,184,.4); }
+@media (min-width: 901px) {
+  .sh.sh-min { grid-template-columns: 68px minmax(0, 1fr); }
+  .sh-min .sh-side { padding: 18px 10px; align-items: center; overflow-x: hidden; }
+  .sh-min .sh-brand { padding: 0; justify-content: center; } .sh-min .sh-brand span, .sh-min .sh-brand em { display: none; }
+  .sh-min .sh-jump, .sh-min .sh-card { display: none; }
+  .sh-min .sh-nav { margin-top: 12px; width: 100%; }
+  .sh-min .sh-nav a { justify-content: center; padding: 0; font-size: 0; gap: 0; min-height: 44px; }
+  .sh-min .sh-nav a svg { width: 18px; height: 18px; }
+}
+@media (max-width: 900px) { .sh-toggle { display: none; } }
