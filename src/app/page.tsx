@@ -97,6 +97,12 @@ export default async function Home() {
         <a href="/" className="mx-brand" aria-label="HYLQ home"><img src="/hylq-mark.png" alt="" width={29} height={30} /><b>HYLQ</b></a>
         <nav aria-label="Product">{NAV.map(([l, h]) => <a key={h} href={h}>{l}</a>)}</nav>
         <a href="/terminal" className="mx-btn sm">Open Terminal</a>
+        <details className="mx-menu">
+          <summary aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" /></svg></summary>
+          <div className="mx-menu-pop">
+            {[...NAV, ["Optimizer", "/terminal/optimizer"], ["Intelligence", "/terminal/intelligence"], ["API", "/terminal/api"]].map(([l, h]) => <a key={h} href={h}>{l}<span aria-hidden="true">→</span></a>)}
+          </div>
+        </details>
       </header>
 
       <section className="mx-hero">
