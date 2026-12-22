@@ -32,4 +32,12 @@ CREATE TABLE IF NOT EXISTS rate_limits (
   window_start TIMESTAMPTZ NOT NULL,
   count        INTEGER NOT NULL
 );
+
+-- Token logos, already shrunk, so a logo is fetched from IPFS once and not once per visitor.
+CREATE TABLE IF NOT EXISTS token_logo_cache (
+  ref        text PRIMARY KEY,
+  mime       text NOT NULL,
+  bytes      bytea NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
 `;
