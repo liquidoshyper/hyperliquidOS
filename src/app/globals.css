@@ -597,3 +597,19 @@ dialog.al .al-go { white-space: normal; height: auto; min-height: 44px; padding-
 .vt-steps { margin: 0; padding: 0 0 0 20px; display: grid; gap: 8px; color: var(--muted); font-size: 14px; line-height: 1.5; } .vt-steps b { color: var(--text); }
 @media (max-width: 860px) { .vt-grid { grid-template-columns: minmax(0, 1fr); } }
 .vt-create { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* API reference */
+.t-api { max-width: 860px; }
+.t-api code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; color: #E6FFF8; overflow-wrap: anywhere; }
+.t-api a { color: var(--light); }
+.t-code { margin: 0 0 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255,255,255,.03); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; line-height: 1.6; color: #CBD5DD; overflow-x: auto; white-space: pre; }
+.t-ep { margin: 0 0 28px; padding-top: 22px; border-top: 1px solid var(--line); }
+.t-ep-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.t-ep-head code { font-size: 16px; font-weight: 600; color: #fff; }
+.t-ep-get { font-size: 11px; font-weight: 700; letter-spacing: .06em; padding: 3px 8px; border-radius: 999px; color: #04110D; background: var(--primary); }
+.t-ep-cache { margin-left: auto; font-size: 12px; color: var(--muted); }
+.t-ep-label { margin: 12px 0 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.t-ep .t-table-wrap { margin-bottom: 4px; }
+.t-ep .t-table td { white-space: normal; }
+.t-ep-note { color: #CBD5DD; }
+.t-ep .t-table td:first-child { white-space: nowrap; }

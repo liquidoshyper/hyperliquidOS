@@ -9,6 +9,7 @@ const I = {
   pools: "M8 2c2.5 3 4 5 4 7a4 4 0 0 1-8 0c0-2 1.5-4 4-7z",
   tokens: "M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zm0 3v6M6 6.5h3a1 1 0 0 1 0 2H7a1 1 0 0 0 0 2h3",
   method: "M4 2h6l3 3v9H4zM6 7h5M6 9.5h5M6 12h3",
+  api: "M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5M9 3 7 13",
   positions: "M2 12c2-6 4-6 6 0s4 6 6 0M2 4h12",
   reward: "M8 1.5l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.3 4.2 13.3l.7-4.3-3.1-3 4.3-.6z",
   opt: "M2 13h12M3 10l3-4 3 2 4-6M11.5 2H13v1.5",
@@ -28,6 +29,7 @@ const NAV = [
   { href: "/terminal/vaults", label: "Vaults", icon: I.lock },
   { href: "/terminal/rewards", label: "Rewards", icon: I.reward },
   { href: "/terminal/intelligence", label: "Intelligence", icon: I.intel },
+  { href: "/terminal/api", label: "API", icon: I.api },
   { href: "/terminal/methodology", label: "Methodology", icon: I.method },
 ];
 
