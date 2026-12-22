@@ -151,7 +151,7 @@ export function VaultPanel({ vault, poolId, token0, token1, tickLower, tickUpper
       <p className="cw-msg" role="status">{msg}</p>
       <div className="vt-more">
         <button type="button" className="t-btn ghost" disabled={busy} onClick={() => single("Put collected fees back into the position", "compound", "Fees compounded.")}>Compound fees</button>
-        <button type="button" className="t-btn ghost" disabled={busy} onClick={() => single("Pay the platform share to its recipient", "claimPlatformFees", "Platform share paid.")}>Pay out platform share</button>
+        <button type="button" className="t-btn ghost" disabled={busy} onClick={() => single("Pay the protocol fee to its recipient", "claimPlatformFees", "Protocol fee paid.")}>Pay out protocol fee</button>
       </div>
     </div>
   );

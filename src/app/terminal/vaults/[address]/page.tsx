@@ -37,7 +37,7 @@ export default async function VaultPage({ params, searchParams }: { params: Prom
       <div className="t-tiles">
         <Tile label="Vault value" value={usd(v.tvlUsd)} note={`${num(v.amount0, 4)} ${sym(v.token0)} + ${num(v.amount1, 4)} ${sym(v.token1)}`} />
         <Tile label="Pool fee APR" value={apr(v.poolFeeApr)} note="Pool fees over 24 hours, annualised" />
-        <Tile label="Platform share" value={`${v.feeBps / 100}%`} note="Of trading fees only, fixed in the contract" />
+        <Tile label="Fees to depositors" value={`${100 - v.feeBps / 100}%`} note="Compounded into the position" />
         <Tile label="Your share" value={part !== null ? `${(part * 100).toLocaleString("en-US", { maximumFractionDigits: 4 })}%` : "–"} note={part !== null && v.tvlUsd !== null ? `About ${usd(v.tvlUsd * part)}` : "Enter a wallet below"} />
       </div>
       <div className="vt-grid">
@@ -47,8 +47,8 @@ export default async function VaultPage({ params, searchParams }: { params: Prom
             <div><dt>Code</dt><dd>Matches the HylqVault source in the HYLQ repository</dd></div>
             <div><dt>Share token</dt><dd>{v.name} ({v.symbol})</dd></div>
             <div><dt>Range</dt><dd>Full range (ticks {v.tickLower.toLocaleString("en-US")} to {v.tickUpper.toLocaleString("en-US")})</dd></div>
-            <div><dt>Platform share recipient</dt><dd><a href={`${EXPLORER}/address/${v.feeRecipient}`} target="_blank" rel="noreferrer">{short(v.feeRecipient)}</a></dd></div>
-            <div><dt>Platform share waiting to be paid</dt><dd>{num(v.owed0, 6)} {sym(v.token0)} + {num(v.owed1, 6)} {sym(v.token1)}</dd></div>
+            <div><dt>Protocol fee, {v.feeBps / 100}% of trading fees, paid to</dt><dd><a href={`${EXPLORER}/address/${v.feeRecipient}`} target="_blank" rel="noreferrer">{short(v.feeRecipient)}</a></dd></div>
+            <div><dt>Protocol fee waiting to be paid</dt><dd>{num(v.owed0, 6)} {sym(v.token0)} + {num(v.owed1, 6)} {sym(v.token1)}</dd></div>
           </dl>
           <form className="t-owner" action={`/terminal/vaults/${v.address}`} method="get">
             <label className="sr" htmlFor="owner">Wallet address</label>

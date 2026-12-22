@@ -29,14 +29,14 @@ export default async function VaultsPage({ searchParams }: { searchParams: Promi
         <div className="t-section-head"><h2>All vaults</h2>{factory ? <a href="/terminal/pools?protocol=v4">Create one from any v4 pool</a> : <a href="/terminal/vaults/deploy">Deploy a vault</a>}</div>
         <div className="t-table-wrap">
           <table className="t-table ranked">
-            <thead><tr><th>Vault</th><th className="r">Value</th><th className="r">Pool fee APR</th><th className="r">Platform share</th><th>Contract</th><th /></tr></thead>
+            <thead><tr><th>Vault</th><th className="r">Value</th><th className="r">Pool fee APR</th><th className="r">Fees to depositors</th><th>Contract</th><th /></tr></thead>
             <tbody>
               {vaults.map((v, i) => (
                 <tr key={v.address} style={{ ["--i" as string]: i }}>
                   <td><a className="t-rowlink" href={`/terminal/vaults/${v.address}`}><PairName pool={v} /></a></td>
                   <td className="r">{usd(v.tvlUsd)}</td>
                   <td className="r">{apr(v.poolFeeApr)}</td>
-                  <td className="r">{v.feeBps / 100}% of fees</td>
+                  <td className="r">{100 - v.feeBps / 100}%</td>
                   <td>{short(v.address)}</td>
                   <td className="r"><a className="t-btn" href={`/terminal/vaults/${v.address}`}>Open</a></td>
                 </tr>
