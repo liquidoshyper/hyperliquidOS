@@ -851,3 +851,12 @@ dialog.al .al-go { white-space: normal; height: auto; min-height: 44px; padding-
   .mx-device-row { padding-right: 0; } .mx-phone { width: 30%; right: 3%; }
 }
 @media (prefers-reduced-motion: reduce) { .mx-menu-pop, .mx-fl { animation: none; } }
+
+/* ---- Terminal: launch photograph behind the workspace (trial) ---- */
+.sh { isolation: isolate; background: #021318; }
+.sh::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(180deg, rgba(2,19,24,.5) 0%, rgba(2,19,24,.72) 45%, rgba(2,19,24,.9) 100%), linear-gradient(90deg, rgba(2,19,24,.85) 0, rgba(2,19,24,.3) 420px, rgba(2,19,24,.1) 100%), url(/landing/sky-tower.webp) 72% 30% / cover no-repeat; }
+.sh-side { background: linear-gradient(180deg, rgba(4,30,37,.86), rgba(2,19,24,.92)); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-right-color: rgba(160,230,235,.12); }
+.sh-top { background: rgba(2,19,24,.7); border-bottom-color: rgba(160,230,235,.12); }
+.sh .t-tile, .sh .t-table-wrap, .sh .sh-card, .sh .t-chart { background: rgba(3,26,32,.72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-color: rgba(160,230,235,.14); }
+.sh .t-table th { background: rgba(6,40,48,.85); }
+@media (max-width: 900px) { .sh::before { background: linear-gradient(180deg, rgba(2,19,24,.55) 0%, rgba(2,19,24,.8) 50%, rgba(2,19,24,.93) 100%), url(/landing/sky-tower.webp) 60% 20% / cover no-repeat; } }
