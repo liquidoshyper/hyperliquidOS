@@ -81,8 +81,8 @@ export default async function PositionsPage({ searchParams }: { searchParams: Pr
                             <AddLiquidity protocol={p.protocol} poolId={p.poolId} position={{ tokenId: p.tokenId, owner, tickLower: p.tickLower, tickUpper: p.tickUpper }}
                               poolKey={{ currency0: p.token0.address as `0x${string}`, currency1: p.token1.address as `0x${string}`, fee: p.fee, tickSpacing: 1, hooks: p.hooks as `0x${string}` }}
                               token0={{ address: p.token0.address, symbol: s0, decimals: p.token0.decimals }} token1={{ address: p.token1.address, symbol: s1, decimals: p.token1.decimals }} />
-                            {p.protocol === "v4" && p.tickSpacing > 0 && (
-                              <Rebalance tokenId={p.tokenId} owner={owner} poolId={p.poolId} tickLower={p.tickLower} tickUpper={p.tickUpper}
+                            {(p.protocol === "v3" || p.tickSpacing > 0) && (
+                              <Rebalance protocol={p.protocol} tokenId={p.tokenId} owner={owner} poolId={p.poolId} tickLower={p.tickLower} tickUpper={p.tickUpper}
                                 poolKey={{ currency0: p.token0.address as `0x${string}`, currency1: p.token1.address as `0x${string}`, fee: p.fee, tickSpacing: p.tickSpacing, hooks: p.hooks as `0x${string}` }}
                                 token0={{ address: p.token0.address, symbol: s0, decimals: p.token0.decimals }} token1={{ address: p.token1.address, symbol: s1, decimals: p.token1.decimals }} />
                             )}
