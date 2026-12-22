@@ -1,0 +1,20 @@
+{
+  "name": "hylq-contracts",
+  "private": true,
+  "type": "module",
+  "description": "HYLQ vault contracts. Written and tested only: not audited, not deployed.",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs && tsx test/vault.sim.ts"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "5.1.0",
+    "@uniswap/v4-core": "1.0.2",
+    "@uniswap/v4-periphery": "1.0.3"
+  },
+  "devDependencies": {
+    "solc": "0.8.26",
+    "tsx": "^4.19.2",
+    "viem": "^2.21.0"
+  }
+}
