@@ -584,3 +584,15 @@ dialog.al .al-go { white-space: normal; height: auto; min-height: 44px; padding-
 /* ---------- terminal: rewards ---------- */
 .rw-cta { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; }
 .rw-cta a.t-btn { display: inline-flex; align-items: center; text-decoration: none; }
+
+/* Vaults */
+.vt-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(300px, 1fr); gap: 16px; align-items: start; margin-top: 16px; }
+.vt-card { padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: rgba(255,255,255,.025); min-width: 0; }
+.vt-tabs { margin-bottom: 14px; } .vt-tabs button { flex: 1 1 0; }
+.vt-facts { margin: 0 0 16px; display: grid; gap: 10px; } .vt-facts div { display: flex; justify-content: space-between; gap: 16px; font-size: 13.5px; }
+.vt-facts dt { color: var(--muted); flex: none; } .vt-facts dd { margin: 0; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.vt-more { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); } .vt-more .t-btn { flex: 1 1 150px; min-height: 40px; font-size: 13px; }
+.vt-addr { display: block; margin: 8px 0 14px; padding: 10px 12px; border-radius: 10px; background: rgba(0,245,184,.08); font-size: 13px; overflow-wrap: anywhere; }
+.vt-done p { margin: 0; display: flex; flex-wrap: wrap; gap: 8px; } .vt-done a.t-btn, .vt-list a.t-btn { display: inline-flex; align-items: center; text-decoration: none; }
+.vt-steps { margin: 0; padding: 0 0 0 20px; display: grid; gap: 8px; color: var(--muted); font-size: 14px; line-height: 1.5; } .vt-steps b { color: var(--text); }
+@media (max-width: 860px) { .vt-grid { grid-template-columns: minmax(0, 1fr); } }

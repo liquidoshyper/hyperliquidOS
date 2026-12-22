@@ -26,7 +26,7 @@ const { abi, bytecode } = JSON.parse(readFileSync(new URL("../out/HylqVault.json
 const alice = "0x00000000000000000000000000000000000a11ce" as Hex, bob = "0x00000000000000000000000000000000000b0b00" as Hex, carol = "0x0000000000000000000000000000000000ca4a01" as Hex;
 const vault = getContractAddress({ from: alice, nonce: 0n });
 const dl = BigInt(Math.floor(Date.now() / 1000) + 3600), exp = Number(dl);
-const ctor = (k: typeof key) => encodeDeployData({ abi, bytecode, args: [POSM, STATE_VIEW, PERMIT2, k, "HYLQ Vault HYPE/USDC", "hvHYPE-USDC"] });
+const ctor = (k: typeof key, fee = 1000) => encodeDeployData({ abi, bytecode, args: [POSM, STATE_VIEW, PERMIT2, k, fee, "HYLQ Vault HYPE/USDC", "hvHYPE-USDC"] });
 const v = (fn: string, args: unknown[] = []) => encodeFunctionData({ abi, functionName: fn, args });
 const out = (fn: string, data: Hex) => decodeFunctionResult({ abi, functionName: fn, data }) as any;
 const tx = (from: Hex, to: Hex | undefined, data: Hex, value = 0n) => ({ from, ...(to ? { to } : {}), data, value: hx(value) });
@@ -49,6 +49,7 @@ const t = (x: { to: Hex; data: Hex; value: bigint }, from: Hex) => tx(from, x.to
 
 const steps: [string, ReturnType<typeof tx>, "ok" | "revert"][] = [
   ["deploy with a hook key is refused", tx(bob, undefined, ctor({ ...key, hooks: "0x6b1216A40B65c83e9c9e18a562C446697B8cf8EC" })), "revert"],
+  ["deploy with a platform fee above 20% is refused", tx(bob, undefined, ctor(key, 2001)), "revert"],
   ["deploy", tx(alice, undefined, ctor(key)), "ok"],
   ["alice buys USDC", t(buyUsdc(3n * 10n ** 18n), alice), "ok"],
   ["bob buys USDC", t(buyUsdc(2n * 10n ** 18n), bob), "ok"],
@@ -71,7 +72,13 @@ const steps: [string, ReturnType<typeof tx>, "ok" | "revert"][] = [
   ["carol buys again", t(buyUsdc(8n * 10n ** 18n), carol), "ok"],
   ["compound (called by carol)", tx(carol, vault, v("compound")), "ok"],
   ["liquidity after compound", tx(carol, vault, v("positionLiquidity")), "ok"],
+  ["owed0", tx(carol, vault, v("owed0")), "ok"], ["owed1", tx(carol, vault, v("owed1")), "ok"],
+  ["dave eth before", ethOf(alice), "ok"], ["dave usdc before", usdcOf(alice), "ok"],
+  ["platform fees claimed (called by carol)", tx(carol, vault, v("claimPlatformFees")), "ok"],
+  ["dave eth after", ethOf(alice), "ok"], ["dave usdc after", usdcOf(alice), "ok"],
+  ["owed0 after claim", tx(carol, vault, v("owed0")), "ok"],
   ["supply", tx(carol, vault, v("totalSupply")), "ok"],
+  ["fee recipient", tx(carol, vault, v("feeRecipient")), "ok"], ["fee bps", tx(carol, vault, v("feeBps")), "ok"],
   ["alice shares", tx(carol, vault, v("balanceOf", [alice])), "ok"],
   ["bob shares", tx(carol, vault, v("balanceOf", [bob])), "ok"],
   ["bob cannot withdraw alice's shares", tx(bob, vault, v("withdraw", [liqA, 0n, 0n, bob, dl])), "revert"],
@@ -91,7 +98,7 @@ steps.forEach(([name, , want], i) => {
   const got = res[i].status === "0x1" ? "ok" : "revert";
   R[name] = res[i].returnData;
   if (got !== want) { failed++; console.log(`FAIL  ${name}: expected ${want}, got ${got} ${res[i].returnData.slice(0, 74)}`); }
-  else if (!/ (eth|usdc)$|^(supply|liquidity)/.test(name)) console.log(`pass  ${name}`);
+  else if (!/ (eth|usdc)( before| after)?$|^(supply|liquidity|owed|fee )/.test(name)) console.log(`pass  ${name}`);
 });
 const n = (k: string) => BigInt(R[k]);
 const check = (name: string, ok: boolean, detail = "") => { if (!ok) failed++; console.log(`${ok ? "pass" : "FAIL"}  ${name}${detail ? `  (${detail})` : ""}`); };
@@ -105,6 +112,10 @@ if (!failed) {
   check("position liquidity = both deposits", n("liquidity after deposits") === liqA + liqB);
   const added = out("compound", R["compound (called by carol)"]) as bigint;
   check("compound added liquidity without minting shares", added > 0n && n("liquidity after compound") === liqA + liqB + added && n("supply") === liqA + liqB, `+${added} liquidity`);
+  const fee0 = n("owed0"), fee1 = n("owed1");
+  check("a platform fee was set aside from trading fees", fee0 > 0n && fee1 > 0n, `${fee0} wei HYPE, ${fee1} USDC units`);
+  check("the claim paid exactly that to the deployer and cleared it", n("dave eth after") - n("dave eth before") === fee0 && n("dave usdc after") - n("dave usdc before") === fee1 && n("owed0 after claim") === 0n);
+  check("the fee recipient is the deployer and the rate is 10%", (out("feeRecipient", R["fee recipient"]) as string).toLowerCase() === alice && Number(out("feeBps", R["fee bps"])) === 1000);
   const [wA0, wA1] = out("withdraw", R["alice withdraws all"]), [wB0, wB1] = out("withdraw", R["bob withdraws all"]);
   // Value in USDC units at the starting price; the price moved a little during carol's trades, so compare shares, not absolutes.
   const val = (a0: bigint, a1: bigint) => ((a0 * sqrtP * sqrtP) >> 192n) + a1;

@@ -35,7 +35,9 @@ interface IPermit2Like {
 
 /// @title HYLQ full-range vault for one Uniswap v4 pool
 /// @notice Holds a single full-range position and puts its fees back into it. No owner, no manager,
-///         no fee, no upgrade path: the only moving parts are deposit, withdraw and compound, open to anyone.
+///         no upgrade path: the only moving parts are deposit, withdraw and compound, open to anyone.
+///         A fixed share of the trading fees the position earns (never of deposits) is set aside for the
+///         platform; the rate and the receiving address are fixed at deployment and cannot change.
 /// @dev NOT AUDITED. Written and tested by simulation only. Do not deploy with real funds before an
 ///      independent review. Known limits: pools with hooks are refused; fee-on-transfer and rebasing
 ///      tokens are not supported; compounding adds idle fees at the pool's spot price, so a price pushed
@@ -53,6 +55,8 @@ contract HylqVault is ERC20, ReentrancyGuard {
     /// Shares locked forever at the first deposit, so share price cannot be inflated against later depositors.
     uint256 public constant MINIMUM_SHARES = 1000;
     address private constant DEAD = 0x000000000000000000000000000000000000dEaD;
+    /// The platform's share of collected trading fees can never be set above 20%.
+    uint16 public constant MAX_FEE_BPS = 2000;
 
     IPositionManagerLike public immutable positionManager;
     IStateViewLike public immutable stateView;
@@ -63,6 +67,14 @@ contract HylqVault is ERC20, ReentrancyGuard {
     int24 public immutable tickLower;
     int24 public immutable tickUpper;
     bytes32 public immutable poolId;
+    /// Share of collected trading fees set aside for the platform, in hundredths of a percent.
+    uint16 public immutable feeBps;
+    /// Where the platform's share is paid: the address that deployed the vault.
+    address public immutable feeRecipient;
+
+    /// Platform fees set aside and not yet paid out. They are never part of what shares are worth.
+    uint256 public owed0;
+    uint256 public owed1;
 
     /// The vault's position NFT in the PositionManager; 0 until the first deposit.
     uint256 public tokenId;
@@ -70,6 +82,8 @@ contract HylqVault is ERC20, ReentrancyGuard {
     event Deposit(address indexed from, address indexed to, uint256 shares, uint128 liquidity, uint256 amount0, uint256 amount1);
     event Withdraw(address indexed from, address indexed to, uint256 shares, uint128 liquidity, uint256 amount0, uint256 amount1);
     event Compound(uint128 liquidityAdded);
+    event PlatformFee(uint256 amount0, uint256 amount1);
+    event PlatformFeePaid(address indexed to, uint256 amount0, uint256 amount1);
 
     error HooksNotSupported();
     error BadCurrencies();
@@ -78,10 +92,14 @@ contract HylqVault is ERC20, ReentrancyGuard {
     error Expired();
     error TooLittleReceived();
     error TransferFailed();
+    error FeeTooHigh();
 
-    constructor(IPositionManagerLike positionManager_, IStateViewLike stateView_, IPermit2Like permit2, PoolKey memory key, string memory name_, string memory symbol_)
+    constructor(IPositionManagerLike positionManager_, IStateViewLike stateView_, IPermit2Like permit2, PoolKey memory key, uint16 feeBps_, string memory name_, string memory symbol_)
         ERC20(name_, symbol_)
     {
+        if (feeBps_ > MAX_FEE_BPS) revert FeeTooHigh();
+        feeBps = feeBps_;
+        feeRecipient = msg.sender;
         if (key.hooks != address(0)) revert HooksNotSupported();
         if (key.currency0 >= key.currency1) revert BadCurrencies();
         positionManager = positionManager_;
@@ -222,6 +240,15 @@ contract HylqVault is ERC20, ReentrancyGuard {
         return _compound(0);
     }
 
+    /// Pay the platform fees set aside so far to `feeRecipient`. Anyone may call it.
+    function claimPlatformFees() external nonReentrant returns (uint256 amount0, uint256 amount1) {
+        (amount0, amount1) = (owed0, owed1);
+        (owed0, owed1) = (0, 0);
+        _send(currency0, feeRecipient, amount0);
+        _send(currency1, feeRecipient, amount1);
+        emit PlatformFeePaid(feeRecipient, amount0, amount1);
+    }
+
     // ---------------------------------------------------------------- internals
 
     /// @param reserved Native coin in the vault that belongs to the caller of an in-flight deposit.
@@ -251,14 +278,26 @@ contract HylqVault is ERC20, ReentrancyGuard {
         }
     }
 
-    /// Move the position's accrued fees into the vault (a decrease of zero liquidity).
+    /// Move the position's accrued fees into the vault (a decrease of zero liquidity) and set the
+    /// platform's share of them aside.
     function _collect() private {
         if (tokenId == 0) return;
+        uint256 before0 = address(this).balance;
+        if (currency0 != address(0)) before0 = IERC20(currency0).balanceOf(address(this));
+        uint256 before1 = IERC20(currency1).balanceOf(address(this));
         _modify(
             abi.encodePacked(DECREASE_LIQUIDITY, TAKE_PAIR),
             abi.encode(tokenId, uint256(0), uint128(0), uint128(0), bytes("")),
             0
         );
+        if (feeBps == 0) return;
+        uint256 now0 = currency0 == address(0) ? address(this).balance : IERC20(currency0).balanceOf(address(this));
+        uint256 fee0 = ((now0 - before0) * feeBps) / 10_000;
+        uint256 fee1 = ((IERC20(currency1).balanceOf(address(this)) - before1) * feeBps) / 10_000;
+        if (fee0 == 0 && fee1 == 0) return;
+        owed0 += fee0;
+        owed1 += fee1;
+        emit PlatformFee(fee0, fee1);
     }
 
     /// Run one liquidity action followed by its settlement actions.
@@ -275,8 +314,9 @@ contract HylqVault is ERC20, ReentrancyGuard {
         positionManager.modifyLiquidities{value: value}(abi.encode(actions, params), block.timestamp);
     }
 
+    /// What the vault holds of `currency` for its shareholders: its balance less platform fees set aside.
     function _balance(address currency) private view returns (uint256) {
-        return currency == address(0) ? address(this).balance : IERC20(currency).balanceOf(address(this));
+        return currency == address(0) ? address(this).balance - owed0 : IERC20(currency).balanceOf(address(this)) - (currency == currency0 ? owed0 : owed1);
     }
 
     function _send(address currency, address to, uint256 amount) private {
