@@ -10,6 +10,7 @@ const I = {
   tokens: "M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zm0 3v6M6 6.5h3a1 1 0 0 1 0 2H7a1 1 0 0 0 0 2h3",
   method: "M4 2h6l3 3v9H4zM6 7h5M6 9.5h5M6 12h3",
   positions: "M2 12c2-6 4-6 6 0s4 6 6 0M2 4h12",
+  intel: "M8 1.5l1.6 3.9 3.9 1.6-3.9 1.6L8 12.5 6.4 8.6 2.5 7l3.9-1.6zM12.5 11l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z",
   lock: "M4 7h8v7H4zM5.5 7V5a2.5 2.5 0 0 1 5 0v2",
 };
 const Icon = ({ d }: { d: string }) => (
@@ -21,9 +22,10 @@ const NAV = [
   { href: "/terminal/pools", label: "Pools", icon: I.pools },
   { href: "/terminal/tokens", label: "Tokens", icon: I.tokens },
   { href: "/terminal/positions", label: "Positions", icon: I.positions },
+  { href: "/terminal/intelligence", label: "Intelligence", icon: I.intel },
   { href: "/terminal/methodology", label: "Methodology", icon: I.method },
 ];
-const NEXT = ["Optimizer", "Intelligence", "Vaults"];
+const NEXT = ["Optimizer", "Vaults"];
 
 function ageText(s: number | null) {
   if (s === null) return "";
