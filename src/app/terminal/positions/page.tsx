@@ -1,6 +1,7 @@
 import { AutoRefresh } from "@/components/terminal/AutoRefresh";
 import { RemoveLiquidity } from "@/components/terminal/RemoveLiquidity";
 import { AddLiquidity } from "@/components/terminal/AddLiquidity";
+import { Rebalance } from "@/components/terminal/Rebalance";
 import { actionsEnabled } from "@/lib/terminal/actions";
 import { CollectButton } from "@/components/terminal/CollectButton";
 import { PairName, Tile } from "@/components/terminal/parts";
@@ -80,8 +81,13 @@ export default async function PositionsPage({ searchParams }: { searchParams: Pr
                             <AddLiquidity protocol={p.protocol} poolId={p.poolId} position={{ tokenId: p.tokenId, owner, tickLower: p.tickLower, tickUpper: p.tickUpper }}
                               poolKey={{ currency0: p.token0.address as `0x${string}`, currency1: p.token1.address as `0x${string}`, fee: p.fee, tickSpacing: 1, hooks: p.hooks as `0x${string}` }}
                               token0={{ address: p.token0.address, symbol: s0, decimals: p.token0.decimals }} token1={{ address: p.token1.address, symbol: s1, decimals: p.token1.decimals }} />
+                            {p.protocol === "v4" && p.tickSpacing > 0 && (
+                              <Rebalance tokenId={p.tokenId} owner={owner} poolId={p.poolId} tickLower={p.tickLower} tickUpper={p.tickUpper}
+                                poolKey={{ currency0: p.token0.address as `0x${string}`, currency1: p.token1.address as `0x${string}`, fee: p.fee, tickSpacing: p.tickSpacing, hooks: p.hooks as `0x${string}` }}
+                                token0={{ address: p.token0.address, symbol: s0, decimals: p.token0.decimals }} token1={{ address: p.token1.address, symbol: s1, decimals: p.token1.decimals }} />
+                            )}
                           </div>
-                                                )}</td>
+                        )}</td>
                     </tr>
                   );
                 })}
