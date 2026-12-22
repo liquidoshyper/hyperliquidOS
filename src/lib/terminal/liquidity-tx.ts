@@ -7,7 +7,7 @@ export const STATE_VIEW = "0x27eD73aE0652fdCf71d6793412A7525f32bE9dfE" as const;
 const NATIVE = "0x0000000000000000000000000000000000000000";
 
 // Action codes from @uniswap/v4-periphery 1.0.3, src/libraries/Actions.sol.
-const A = { DECREASE_LIQUIDITY: 0x01, MINT_POSITION: 0x02, SETTLE_PAIR: 0x0d, TAKE_PAIR: 0x11, SWEEP: 0x14 };
+const A = { INCREASE_LIQUIDITY: 0x00, DECREASE_LIQUIDITY: 0x01, MINT_POSITION: 0x02, SETTLE_PAIR: 0x0d, TAKE_PAIR: 0x11, SWEEP: 0x14 };
 
 const positionManager = parseAbi(["function modifyLiquidities(bytes unlockData, uint256 deadline) payable"]);
 export const erc20Abi = parseAbi(["function approve(address spender, uint256 amount) returns (bool)", "function allowance(address owner, address spender) view returns (uint256)", "function balanceOf(address) view returns (uint256)"]);
@@ -70,6 +70,15 @@ export function buildMint(a: { key: PoolKey; tickLower: number; tickUpper: numbe
   if (!native) return unlock([A.MINT_POSITION, A.SETTLE_PAIR], [mint, pair], a.deadline);
   const sweep = encodeAbiParameters([{ type: "address" }, { type: "address" }], [NATIVE, a.owner]);
   return unlock([A.MINT_POSITION, A.SETTLE_PAIR, A.SWEEP], [mint, pair, sweep], a.deadline, a.amount0Max);
+}
+
+/** Adds `liquidity` to an existing position; same settlement as a mint. Only the position's owner (or an approved address) can. */
+export function buildIncrease(a: { tokenId: bigint; liquidity: bigint; amount0Max: bigint; amount1Max: bigint; currency0: Hex; currency1: Hex; payer: Hex; deadline: bigint }): Tx {
+  const inc = encodeAbiParameters([{ type: "uint256" }, { type: "uint256" }, { type: "uint128" }, { type: "uint128" }, { type: "bytes" }], [a.tokenId, a.liquidity, a.amount0Max, a.amount1Max, "0x"]);
+  const pair = encodeAbiParameters([{ type: "address" }, { type: "address" }], [a.currency0, a.currency1]);
+  if (a.currency0.toLowerCase() !== NATIVE) return unlock([A.INCREASE_LIQUIDITY, A.SETTLE_PAIR], [inc, pair], a.deadline);
+  const sweep = encodeAbiParameters([{ type: "address" }, { type: "address" }], [NATIVE, a.payer]);
+  return unlock([A.INCREASE_LIQUIDITY, A.SETTLE_PAIR, A.SWEEP], [inc, pair, sweep], a.deadline, a.amount0Max);
 }
 
 /** Withdraws `liquidity` from a position (plus its earned fees) to the recipient, reverting below the two minima. */
