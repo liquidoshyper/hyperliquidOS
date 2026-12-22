@@ -78,8 +78,9 @@ export function quoteCallV3(tokenIn: Hex, tokenOut: Hex, fee: number, amountIn: 
  * router wraps it; when the side received is WHYPE the router unwraps it and sends native HYPE.
  * Any other token paid in is pulled through Permit2.
  */
-export function buildSwapV3(a: { tokenIn: Hex; tokenOut: Hex; fee: number; amountIn: bigint; minOut: bigint; deadline: bigint }): Tx {
-  const nativeIn = a.tokenIn.toLowerCase() === WHYPE, nativeOut = a.tokenOut.toLowerCase() === WHYPE;
+/** `keepWrapped` trades WHYPE as the ERC-20 it is (paid through Permit2, received as WHYPE) instead of wrapping and unwrapping HYPE. */
+export function buildSwapV3(a: { tokenIn: Hex; tokenOut: Hex; fee: number; amountIn: bigint; minOut: bigint; deadline: bigint; keepWrapped?: boolean }): Tx {
+  const nativeIn = !a.keepWrapped && a.tokenIn.toLowerCase() === WHYPE, nativeOut = !a.keepWrapped && a.tokenOut.toLowerCase() === WHYPE;
   const path = `0x${a.tokenIn.slice(2)}${a.fee.toString(16).padStart(6, "0")}${a.tokenOut.slice(2)}`.toLowerCase() as Hex;
   const swap = encodeAbiParameters(
     // This router version takes a sixth field, per-hop price limits; live swaps leave it empty.
