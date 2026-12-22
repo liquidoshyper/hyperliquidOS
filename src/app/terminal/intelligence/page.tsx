@@ -10,7 +10,7 @@ const GROUPS: { kinds: SignalKind[]; title: string; lead: string; tone: string }
   { kinds: ["volume_spike"], title: "Volume spikes", lead: `Pools trading at least ${RULES.spike}x their own daily average of the week before.`, tone: "hot" },
   { kinds: ["price_up", "price_down"], title: "Large price moves", lead: `Pool price changed by ${RULES.priceMove * 100}% or more in 24 hours.`, tone: "move" },
   { kinds: ["new_active"], title: "New pools with traction", lead: `Created in the last ${RULES.newHours} hours with ${RULES.newSwaps}+ swaps in 24 hours.`, tone: "new" },
-  { kinds: ["fee_rate"], title: "Fee earners", lead: "Fees paid to LPs in the last 24 hours, relative to the pool's liquidity. A past figure, not a forecast.", tone: "fee" },
+  { kinds: ["fee_rate"], title: "Fee earners", lead: "Fees paid to LPs in the last 24 hours, relative to the pool's liquidity. A figure from the past 24 hours.", tone: "fee" },
   { kinds: ["volume_drop"], title: "Going quiet", lead: `Pools whose trading fell to ${RULES.drop * 100}% or less of their usual daily volume.`, tone: "cold" },
 ];
 const TAG: Record<SignalKind, string> = { volume_spike: "Volume spike", volume_drop: "Quiet", price_up: "Price up", price_down: "Price down", new_active: "New", fee_rate: "Fees" };
@@ -54,7 +54,7 @@ export default async function IntelligencePage() {
       ))}
       <p className="t-foot">
         Watched pools are those with at least ${WATCH_MIN_TVL.toLocaleString("en-US")} of reference-side liquidity (up to 600, largest first). Volume comparisons use each pool&apos;s own token volume, so they do not depend on a USD price.
-        Price moves are read from the pool&apos;s hourly closing price. Signals describe what happened; they are not advice and do not predict prices or returns.
+        Price moves are read from the pool&apos;s hourly closing price. Signals describe what already happened on chain.
       </p>
     </>
   );

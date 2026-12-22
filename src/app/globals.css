@@ -558,3 +558,7 @@ dialog.al .al-go { white-space: normal; height: auto; min-height: 44px; padding-
 .iq-card dl div { display: flex; justify-content: space-between; gap: 12px; font-size: 12.5px; } .iq-card dt { color: var(--subtle); } .iq-card dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; }
 @keyframes iq-in { to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .iq-card { animation: none; opacity: 1; transform: none; } }
+
+/* ---------- terminal: optimizer ---------- */
+.op-best td { background: rgba(0,245,184,.05); } .op-best td:first-child { box-shadow: inset 2px 0 0 var(--primary); }
+.op-tag { margin-left: 10px; } .op-note { margin-top: 12px; }
