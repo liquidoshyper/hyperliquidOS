@@ -860,3 +860,16 @@ dialog.al .al-go { white-space: normal; height: auto; min-height: 44px; padding-
 .sh .t-tile, .sh .t-table-wrap, .sh .sh-card, .sh .t-chart { background: rgba(3,26,32,.72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-color: rgba(160,230,235,.14); }
 .sh .t-table th { background: rgba(6,40,48,.85); }
 @media (max-width: 900px) { .sh::before { background: linear-gradient(180deg, rgba(2,19,24,.55) 0%, rgba(2,19,24,.8) 50%, rgba(2,19,24,.93) 100%), url(/landing/sky-tower.webp) 60% 20% / cover no-repeat; } }
+
+/* ---- Trial landing: hero photograph sits higher, rocket and smoke in the first screen ---- */
+.mx-hero .mx-sky::after { left: 0; bottom: auto; top: clamp(150px, 15vw, 210px); width: 100%; height: clamp(760px, 66vw, 960px); aspect-ratio: auto; transform: translateY(var(--py, 0px)); background-position: 50% 0; -webkit-mask-image: linear-gradient(180deg, transparent 0%, rgba(0,0,0,.55) 9%, #000 22%, #000 80%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0%, rgba(0,0,0,.55) 9%, #000 22%, #000 80%, transparent 100%); }
+.mx-hero h1, .mx-hero-copy p { text-shadow: 0 2px 26px rgba(2,19,24,.85), 0 0 2px rgba(2,19,24,.6); } .mx-hero h1 em { text-shadow: none; filter: drop-shadow(0 2px 18px rgba(2,19,24,.8)); }
+.mx-hero-copy p { color: #D5E1E5; }
+.mx-hero .mx-rail { padding-top: clamp(200px, 27vw, 400px); }
+@media (max-width: 600px) {
+  .mx-hero { padding-top: 22px; } .mx-hero-copy { gap: 15px; } .mx-hero h1 { font-size: clamp(38px, 11vw, 50px); } .mx-hero-copy p { font-size: 15.5px; line-height: 1.5; }
+  .mx-hero .mx-cta .mx-btn { min-height: 50px; }
+  .mx-hero .mx-sky::after { left: 0; top: 150px; width: 100%; height: 660px; background-size: auto 100%; background-position: 31% 0; }
+  .mx-hero .mx-rail { padding-top: 370px; }
+  .mx-fl.f0 { bottom: 300px; } .mx-fl.f1 { bottom: 410px; }
+}
