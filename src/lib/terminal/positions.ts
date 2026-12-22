@@ -23,6 +23,8 @@ export interface Position {
   token1: TokenRef;
   fee: number;
   hooks: string;
+  /** Tick spacing of the pool; 0 when unknown (v3 rows, where it is not needed here). */
+  tickSpacing: number;
   tickLower: number;
   tickUpper: number;
   currentTick: number | null;
@@ -131,7 +133,7 @@ async function listV3Positions(address: `0x${string}`): Promise<{ positions: Pos
       protocol: "v3", tokenId: p.id.toString(), poolId: r.pool_id,
       token0: { address: r.currency0, symbol: r.s0, name: r.n0, decimals: d0 },
       token1: { address: r.currency1, symbol: r.s1, name: r.n1, decimals: d1 },
-      fee: p.fee, hooks: "0x0000000000000000000000000000000000000000",
+      fee: p.fee, hooks: "0x0000000000000000000000000000000000000000", tickSpacing: 0,
       tickLower: p.lo, tickUpper: p.hi, currentTick: r.tick ?? null,
       inRange: r.tick === null ? null : r.tick >= p.lo && r.tick < p.hi,
       liquidity: p.liquidity.toString(), amount0, amount1, fees0, fees1, price0Usd: price0, price1Usd: price1,
@@ -161,7 +163,7 @@ export async function listPositions(owner: string): Promise<PositionsResult | nu
   const salts = ids.map((id) => "0x" + BigInt(id).toString(16).padStart(64, "0"));
   const rows = await sql`
     SELECT e.salt, e.pool_id, e.tick_lower, e.tick_upper, sum(e.liquidity_delta)::text AS liquidity,
-      p.currency0, p.currency1, p.fee, p.hooks, st.tick, st.sqrt_price_x96::text AS sp,
+      p.currency0, p.currency1, p.fee, p.hooks, p.tick_spacing, st.tick, st.sqrt_price_x96::text AS sp,
       t0.symbol AS s0, t0.name AS n0, t0.decimals AS d0, t1.symbol AS s1, t1.name AS n1, t1.decimals AS d1,
       (p0.usd_x36_per_raw * power(10::numeric, COALESCE(t0.decimals, 0)) / 1e36)::float8 AS price0,
       (p1.usd_x36_per_raw * power(10::numeric, COALESCE(t1.decimals, 0)) / 1e36)::float8 AS price1
@@ -173,7 +175,7 @@ export async function listPositions(owner: string): Promise<PositionsResult | nu
     LEFT JOIN token_prices p0 ON p0.chain_id = p.chain_id AND p0.token = p.currency0
     LEFT JOIN token_prices p1 ON p1.chain_id = p.chain_id AND p1.token = p.currency1
     WHERE e.chain_id = ${CHAIN_ID} AND e.kind = 'modify_liquidity' AND e.sender = ${POSITION_MANAGER} AND e.salt = ANY(${salts})
-    GROUP BY e.salt, e.pool_id, e.tick_lower, e.tick_upper, p.currency0, p.currency1, p.fee, p.hooks, st.tick, st.sqrt_price_x96,
+    GROUP BY e.salt, e.pool_id, e.tick_lower, e.tick_upper, p.currency0, p.currency1, p.fee, p.hooks, p.tick_spacing, st.tick, st.sqrt_price_x96,
       t0.symbol, t0.name, t0.decimals, t1.symbol, t1.name, t1.decimals, p0.usd_x36_per_raw, p1.usd_x36_per_raw`;
 
   // Ask the chain for each position's live liquidity and fee growth; fall back to indexed values.
@@ -238,7 +240,7 @@ export async function listPositions(owner: string): Promise<PositionsResult | nu
       poolId: r.pool_id,
       token0: { address: r.currency0, symbol: r.s0, name: r.n0, decimals: d0 },
       token1: { address: r.currency1, symbol: r.s1, name: r.n1, decimals: d1 },
-      fee: r.fee, hooks: r.hooks,
+      fee: r.fee, hooks: r.hooks, tickSpacing: r.tick_spacing,
       tickLower: r.tick_lower, tickUpper: r.tick_upper,
       currentTick: r.tick ?? null,
       inRange: r.tick === null ? null : r.tick >= r.tick_lower && r.tick < r.tick_upper,

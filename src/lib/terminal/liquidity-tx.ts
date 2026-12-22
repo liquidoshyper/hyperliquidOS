@@ -95,3 +95,20 @@ export function buildApprovals(token: Hex, amount: bigint, expiration: number, s
     permit2: { to: PERMIT2, data: encodeFunctionData({ abi: permit2Abi, functionName: "approve", args: [token, spender, amount, expiration] }), value: 0n },
   };
 }
+
+/**
+ * The swap that turns `have0` + `have1` into the mix a position over [tickLower, tickUpper] takes at this
+ * price, valuing both at the pool price (fee and price impact ignored, so a little of one token is left over).
+ * Null when the tokens already match within 0.5% of their value.
+ */
+export function rebalanceSwap(sqrtP: bigint, tickLower: number, tickUpper: number, have0: bigint, have1: bigint): { zeroForOne: boolean; amountIn: bigint } | null {
+  const worth1 = (a0: bigint) => (a0 * sqrtP * sqrtP) >> 192n; // token 0 valued in token 1
+  const unit = amountsForLiquidity(sqrtP, tickLower, tickUpper, 1n << 96n);
+  const total = worth1(have0) + have1, denom = worth1(unit.amount0) + unit.amount1;
+  if (total <= 0n || denom <= 0n) return null;
+  const want0 = (total * unit.amount0) / denom, want1 = (total * unit.amount1) / denom;
+  const zeroForOne = have0 > want0;
+  const amountIn = zeroForOne ? have0 - want0 : have1 - want1;
+  if (amountIn <= 0n || (zeroForOne ? worth1(amountIn) : amountIn) * 200n < total) return null;
+  return { zeroForOne, amountIn };
+}
