@@ -2,7 +2,11 @@ import { notFound } from "next/navigation";
 import { AutoRefresh } from "@/components/terminal/AutoRefresh";
 import { SwapPanel } from "@/components/terminal/SwapPanel";
 import { AddLiquidity } from "@/components/terminal/AddLiquidity";
+import { CreateVault } from "@/components/terminal/VaultFactory";
 import { actionsEnabled } from "@/lib/terminal/actions";
+import { vaultFactory } from "@/lib/terminal/platform";
+import { factoryVaultOf } from "@/lib/terminal/vault";
+import { DEFAULT_VAULT_POOL, FIRST_VAULT } from "@/lib/terminal/vault-shared";
 import { HourChart } from "@/components/terminal/HourChart";
 import { LiquidityChart } from "@/components/terminal/LiquidityChart";
 import { PairName, Tile } from "@/components/terminal/parts";
@@ -44,6 +48,9 @@ export default async function PoolPage({ params }: { params: Promise<{ id: strin
   const amt = (raw: string | null, d: number | null) => { const v = fromRaw(raw, d); return v === null ? "–" : num(Math.abs(v), 4); };
   const actions = await actionsEnabled();
   const poolKey = { currency0: p.token0.address as `0x${string}`, currency1: p.token1.address as `0x${string}`, fee: p.fee, tickSpacing: p.tickSpacing, hooks: p.hooks as `0x${string}` };
+  // One vault per pool: the first vault for its pool, otherwise whatever the factory has made (or can make).
+  const factory = p.protocol === "v4" ? vaultFactory() : null;
+  const vault = p.poolId === DEFAULT_VAULT_POOL ? FIRST_VAULT : factory ? await factoryVaultOf(p.poolId) : null;
   const canTrade = actions && base.decimals !== null && quote.decimals !== null;
   return (
     <>
@@ -53,6 +60,7 @@ export default async function PoolPage({ params }: { params: Promise<{ id: strin
       {actions && p.token0.decimals !== null && p.token1.decimals !== null && (
         <div className="t-actions">
           <a className="t-btn ghost" href={`/terminal/optimizer?pool=${p.poolId}`}>Compare ranges</a>
+          {vault ? <a className="t-btn ghost" href={`/terminal/vaults/${vault}`}>Vault</a> : factory && <CreateVault factory={factory} poolId={p.poolId} poolKey={poolKey} />}
           <AddLiquidity protocol={p.protocol} poolId={p.poolId} poolKey={poolKey}
             token0={{ address: p.token0.address, symbol: p.token0.symbol || "token 0", decimals: p.token0.decimals }} token1={{ address: p.token1.address, symbol: p.token1.symbol || "token 1", decimals: p.token1.decimals }} />
         </div>
