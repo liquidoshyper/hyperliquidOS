@@ -22,7 +22,7 @@ const NAV = [
   { href: "/terminal", label: "Markets", icon: I.markets },
   { href: "/terminal/pools", label: "Pools", icon: I.pools },
   { href: "/terminal/tokens", label: "Tokens", icon: I.tokens },
-  { href: "/terminal/positions", label: "Positions", icon: I.positions },
+  { href: "/terminal/positions", label: "Portfolio", icon: I.positions },
   { href: "/terminal/optimizer", label: "Optimizer", icon: I.opt },
   { href: "/terminal/intelligence", label: "Intelligence", icon: I.intel },
   { href: "/terminal/methodology", label: "Methodology", icon: I.method },

@@ -562,3 +562,21 @@ dialog.al .al-go { white-space: normal; height: auto; min-height: 44px; padding-
 /* ---------- terminal: optimizer ---------- */
 .op-best td { background: rgba(0,245,184,.05); } .op-best td:first-child { box-shadow: inset 2px 0 0 var(--primary); }
 .op-tag { margin-left: 10px; } .op-note { margin-top: 12px; }
+
+/* ---------- terminal: portfolio ---------- */
+.pf-hero { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(0, 1.6fr); gap: 14px; margin-bottom: 8px; }
+.pf-total, .pf-chart { border: 1px solid rgba(255,255,255,.1); border-radius: 18px; background: linear-gradient(160deg, rgba(0,245,184,.07), rgba(255,255,255,.02) 55%); padding: 22px; min-width: 0; }
+.pf-chart { background: rgba(255,255,255,.02); padding: 16px 16px 8px; }
+.pf-label { display: block; font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted, rgba(248,250,252,.6)); }
+.pf-total strong { display: block; margin: 8px 0 6px; font-size: clamp(30px, 4.4vw, 44px); font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.pf-sub { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 13px; color: rgba(248,250,252,.6); }
+.pf-sub b { font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.06); color: rgba(248,250,252,.85); }
+.pf-sub b.up { color: var(--light); background: rgba(0,245,184,.12); } .pf-sub b.down { color: #ffb4b4; background: rgba(255,90,90,.12); }
+.pf-split { display: grid; gap: 0; margin: 18px 0 0; border-top: 1px solid rgba(255,255,255,.08); }
+.pf-split div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.06); font-size: 14px; }
+.pf-split div:last-child { border-bottom: 0; padding-bottom: 0; }
+.pf-split dt { color: rgba(248,250,252,.65); } .pf-split dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pf-acts { display: inline-flex; gap: 6px; flex-wrap: nowrap; }
+.t-trade.ghost { border-color: rgba(255,255,255,.2); color: rgba(248,250,252,.8); }
+.pf-apr, .pf-aprv { color: var(--light); font-weight: 600; }
+@media (max-width: 860px) { .pf-hero { grid-template-columns: 1fr; } }

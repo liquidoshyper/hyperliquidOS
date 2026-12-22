@@ -14,7 +14,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ address: string
       SELECT p.pool_id FROM pools p JOIN pool_stats s ON s.chain_id = p.chain_id AND s.pool_id = p.pool_id
       WHERE p.chain_id = 99901 AND (p.currency0 = ${address} OR p.currency1 = ${address}) AND s.tvl_ref_usd IS NOT NULL
       ORDER BY s.tvl_ref_usd DESC LIMIT 1`;
-    if (rows[0]) return to(`/terminal/pools/${rows[0].pool_id}#trade`);
+    // ?to=add lands on the same pool's page, where Add liquidity sits at the top.
+    if (rows[0]) return to(new URL(req.url).searchParams.get("to") === "add" ? `/terminal/pools/${rows[0].pool_id}` : `/terminal/pools/${rows[0].pool_id}#trade`);
   } catch { /* fall through to the list */ }
   return to(`/terminal/pools?token=${address}`);
 }
