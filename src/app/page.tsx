@@ -26,8 +26,8 @@ const MODULES = [
   { kind: "manager", name: "Manager", line: "Your LP positions in one place: range, holdings and fees. Collect, add, remove and rebalance, each confirmed in your wallet.", tag: "Live", href: "/terminal/positions" },
   { kind: "optimizer", name: "Optimizer", line: "Compare price ranges for any pool, worked out from on-chain data.", tag: "Beta", href: "/terminal/optimizer" },
   { kind: "intelligence", name: "Intelligence", line: "Signals on volume, price and fees across pools, each with the numbers behind it.", tag: "Beta", href: "/terminal/intelligence" },
-  { kind: "vaults", name: "Vaults", line: "Liquidity strategies, only after independent audits.", tag: "Planned" },
-  { kind: "infra", name: "Infrastructure", line: "Adapters and an open API for builders on Elysium.", tag: "Planned" },
+  { kind: "vaults", name: "Vaults", line: "One shared full-range position per pool. Deposit, withdraw and compound fees, and create a vault for any Uniswap v4 pool.", tag: "Live", href: "/terminal/vaults" },
+  { kind: "infra", name: "Infrastructure", line: "An open API for builders on Elysium: pools, tokens, positions, vaults and live swap quotes as JSON.", tag: "Beta", href: "/terminal/api" },
 ] as const;
 
 const STEPS = [
@@ -143,9 +143,7 @@ export default async function Home() {
                 </div>
               </>
             );
-            return "href" in m
-              ? <a key={m.name} href={m.href} className="mod mod-link reveal tilt" style={{ transitionDelay: `${(i % 3) * 80}ms` }}>{body}</a>
-              : <article key={m.name} className="mod reveal tilt" style={{ transitionDelay: `${(i % 3) * 80}ms` }}>{body}</article>;
+            return <a key={m.name} href={m.href} className="mod mod-link reveal tilt" style={{ transitionDelay: `${(i % 3) * 80}ms` }}>{body}</a>;
           })}
         </div>
       </section>
