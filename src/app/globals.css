@@ -580,3 +580,7 @@ dialog.al .al-go { white-space: normal; height: auto; min-height: 44px; padding-
 .t-trade.ghost { border-color: rgba(255,255,255,.2); color: rgba(248,250,252,.8); }
 .pf-apr, .pf-aprv { color: var(--light); font-weight: 600; }
 @media (max-width: 860px) { .pf-hero { grid-template-columns: 1fr; } }
+
+/* ---------- terminal: rewards ---------- */
+.rw-cta { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; }
+.rw-cta a.t-btn { display: inline-flex; align-items: center; text-decoration: none; }
