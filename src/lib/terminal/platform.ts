@@ -20,5 +20,5 @@ export const VAULT_FEE_BIPS = 1000;
  * The HylqVaultFactory on Elysium. Empty until it is deployed; while it is empty the Terminal offers
  * to deploy it and no vault can be created from a pool page.
  */
-export const VAULT_FACTORY: string = "";
+export const VAULT_FACTORY: string = "0xef49c91e17b5590513131f27cb130ef42c5ed7fc";
 export const vaultFactory = (): `0x${string}` | null => (/^0x[0-9a-fA-F]{40}$/.test(VAULT_FACTORY) ? (VAULT_FACTORY.toLowerCase() as `0x${string}`) : null);
