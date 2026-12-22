@@ -56,3 +56,10 @@ export function ago(date: Date | string, now = Date.now()): string {
   if (s < 129_600) return `${Math.round(s / 3600)}h ago`;
   return `${Math.round(s / 86_400)}d ago`;
 }
+
+/** A yearly rate as text, e.g. 0.382 -> "38.2%". */
+export function apr(v: number | null | undefined): string {
+  if (v === null || v === undefined || !Number.isFinite(v)) return "–";
+  const p = v * 100;
+  return p >= 10_000 ? ">9,999%" : `${p.toLocaleString("en-US", { maximumFractionDigits: p >= 100 ? 0 : p >= 10 ? 1 : 2 })}%`;
+}

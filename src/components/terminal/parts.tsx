@@ -1,6 +1,6 @@
 import type { PoolRow, TokenRef } from "@/lib/terminal/data";
 import { TokenIcon } from "./TokenIcon";
-import { ago, feeLabel, REFERENCE_TOKENS, short, usd, ZERO_ADDRESS } from "@/lib/terminal/format";
+import { apr, ago, feeLabel, REFERENCE_TOKENS, short, usd, ZERO_ADDRESS } from "@/lib/terminal/format";
 
 /** Symbols come from token contracts and anyone can copy a known one, so the address always rides along. */
 export function TokenName({ token }: { token: TokenRef }) {
@@ -34,7 +34,7 @@ export function PoolTable({ rows, empty, start = 1 }: { rows: PoolRow[]; empty: 
     <div className="t-table-wrap">
       <table className="t-table ranked">
         <thead>
-          <tr><th scope="col" className="t-rank">#</th><th scope="col">Pool</th><th scope="col">Fee</th><th scope="col" className="r">TVL (reference side)</th><th scope="col" className="r">Volume 24h</th><th scope="col" className="r">Swaps 24h</th><th scope="col" className="r">Created</th><th scope="col" className="r"><span className="sr">Trade</span></th></tr>
+          <tr><th scope="col" className="t-rank">#</th><th scope="col">Pool</th><th scope="col">Fee</th><th scope="col" className="r">TVL (reference side)</th><th scope="col" className="r">Volume 24h</th><th scope="col" className="r" title="LP fees of the last 24 hours, annualised against the pool's liquidity">Fee APR</th><th scope="col" className="r">Swaps 24h</th><th scope="col" className="r">Created</th><th scope="col" className="r"><span className="sr">Trade</span></th></tr>
         </thead>
         <tbody>
           {rows.map((p, i) => (
@@ -44,6 +44,7 @@ export function PoolTable({ rows, empty, start = 1 }: { rows: PoolRow[]; empty: 
               <td>{feeLabel(p.fee)}</td>
               <BarCell value={p.tvlRefUsd} max={maxTvl}>{usd(p.tvlRefUsd)}</BarCell>
               <BarCell value={p.volumeUsd24h} max={maxVol}>{usd(p.volumeUsd24h)}</BarCell>
+              <td className="r">{p.feesUsd24h > 0 && p.tvlUsd !== null && p.tvlUsd >= 1000 ? <span className="pf-aprv">{apr((p.feesUsd24h * 365) / p.tvlUsd)}</span> : "–"}</td>
               <BarCell value={p.swaps24h} max={maxSwaps}>{p.swaps24h.toLocaleString("en-US")}</BarCell>
               <td className="r">{ago(p.createdAt)}</td>
               <td className="r"><a className="t-trade" href={`/terminal/pools/${p.poolId}#trade`}>Trade</a></td>
