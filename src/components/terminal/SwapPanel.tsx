@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { decodeFunctionResult, encodeFunctionData, formatUnits, parseUnits } from "viem";
 import { EXPLORER, short } from "@/lib/terminal/format";
 import { buildApprovals, erc20Abi, type Hex, PERMIT2, permit2Abi, type PoolKey, type Tx } from "@/lib/terminal/liquidity-tx";
-import { buildSwap, buildSwapV3, UNIVERSAL_ROUTER, WHYPE } from "@/lib/terminal/swap-tx";
+import { SWAP_FEE_BIPS, swapFee } from "@/lib/terminal/platform";
+import { afterFee, buildSwap, buildSwapV3, UNIVERSAL_ROUTER, WHYPE } from "@/lib/terminal/swap-tx";
 import { dryRun, type Eth, mined, readCall, sendTx, session } from "@/lib/terminal/wallet";
 
 const NATIVE = "0x0000000000000000000000000000000000000000";
@@ -15,7 +16,8 @@ async function fetchQuote(poolId: string, zeroForOne: boolean, amount: bigint, s
   const res = await fetch(`/api/terminal/quote?pool=${poolId}&zeroForOne=${zeroForOne ? 1 : 0}&amount=${amount}`, { signal, cache: "no-store" });
   const body = (await res.json().catch(() => null)) as { ok?: boolean; amountOut?: string; error?: string } | null;
   if (!body?.ok || !body.amountOut) throw new Error(body?.error ?? "No quote right now.");
-  return BigInt(body.amountOut);
+  // What the wallet receives: the pool's quote less the platform fee, when one is set.
+  return afterFee(BigInt(body.amountOut), swapFee());
 }
 
 /**
@@ -83,8 +85,8 @@ export function SwapPanel({ poolId, poolKey, base: baseIn, quote: quoteIn, proto
         if (a2[0] < pay || a2[1] < Math.floor(Date.now() / 1000) + 300) steps.push({ label: `Allow Uniswap's router to use that ${tin.symbol} for 30 minutes`, tx: ap.permit2 });
       }
       steps.push({ label: `${side === "buy" ? "Buy" : "Sell"} ${base.symbol}`, tx: protocol === "v3"
-        ? buildSwapV3({ tokenIn: tin.address as Hex, tokenOut: tout.address as Hex, fee: poolKey.fee, amountIn: pay, minOut, deadline: BigInt(Math.floor(Date.now() / 1000) + 900) })
-        : buildSwap({ key: poolKey, zeroForOne, amountIn: pay, minOut, deadline: BigInt(Math.floor(Date.now() / 1000) + 900) }) });
+        ? buildSwapV3({ tokenIn: tin.address as Hex, tokenOut: tout.address as Hex, fee: poolKey.fee, amountIn: pay, minOut, deadline: BigInt(Math.floor(Date.now() / 1000) + 900), platformFee: swapFee() })
+        : buildSwap({ key: poolKey, zeroForOne, amountIn: pay, minOut, deadline: BigInt(Math.floor(Date.now() / 1000) + 900), fee: swapFee() }) });
       setPlan({ from, eth, steps, pay, out, minOut });
     } catch (e) { setMsg(e instanceof Error ? e.message : "Something went wrong. Nothing was sent."); }
     finally { setBusy(false); }
@@ -134,6 +136,7 @@ export function SwapPanel({ poolId, poolKey, base: baseIn, quote: quoteIn, proto
             <div><dt>You pay</dt><dd>{fmt(plan.pay, tin)} {tin.symbol}</dd></div>
             <div><dt>You receive about</dt><dd>{fmt(plan.out, tout)} {tout.symbol}</dd></div>
             <div><dt>At least</dt><dd>{fmt(plan.minOut, tout)} {tout.symbol}</dd></div>
+            {swapFee() && <div><dt>Platform fee</dt><dd>{SWAP_FEE_BIPS / 100}%, already taken off the amounts above</dd></div>}
             <div><dt>Wallet</dt><dd>{short(plan.from)}</dd></div>
           </dl>
           <ol>{plan.steps.map((s, i) => <li key={i} className={i < done ? "ok" : i === done ? "now" : ""}>{s.label}</li>)}</ol>
