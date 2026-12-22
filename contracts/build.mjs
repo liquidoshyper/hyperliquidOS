@@ -24,6 +24,8 @@ for (const file of Object.keys(sources)) for (const [name, c] of Object.entries(
   console.log(`${name}: ${c.evm.bytecode.object.length / 2} bytes`);
   // The web app deploys the vault from the visitor's wallet and checks that an address really runs this
   // code: the runtime bytes with the constructor-set (immutable) slots blanked out must be identical.
+  // The factory is deployed once from a wallet in the Terminal; the vaults it creates are recognised by asking it.
+  if (name === "HylqVaultFactory") writeFileSync("../src/lib/terminal/vault-factory-artifact.json", JSON.stringify({ abi: c.abi, bytecode: `0x${c.evm.bytecode.object}` }));
   if (name === "HylqVault") {
     const spans = Object.values(c.evm.deployedBytecode.immutableReferences ?? {}).flat().map((r) => [r.start, r.length]).sort((a, b) => a[0] - b[0]);
     writeFileSync("../src/lib/terminal/vault-artifact.json", JSON.stringify({ abi: c.abi, bytecode: `0x${c.evm.bytecode.object}`, runtime: `0x${c.evm.deployedBytecode.object}`, immutables: spans }));

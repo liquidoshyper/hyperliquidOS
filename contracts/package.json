@@ -5,7 +5,7 @@
   "description": "HYLQ vault contracts. Written and tested only: not audited, not deployed.",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node build.mjs && tsx test/vault.sim.ts"
+    "test": "node build.mjs && tsx test/vault.sim.ts && tsx test/factory.sim.ts"
   },
   "dependencies": {
     "@openzeppelin/contracts": "5.1.0",

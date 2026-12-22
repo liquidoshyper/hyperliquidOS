@@ -1,5 +1,8 @@
 import { PairName } from "@/components/terminal/parts";
 import { VaultDeploy } from "@/components/terminal/VaultDeploy";
+import { CreateVault } from "@/components/terminal/VaultFactory";
+import { vaultFactory } from "@/lib/terminal/platform";
+import { factoryVaultOf } from "@/lib/terminal/vault";
 import { getPool } from "@/lib/terminal/data";
 import { ZERO_ADDRESS, feeLabel, short, usd } from "@/lib/terminal/format";
 import { DEFAULT_VAULT_POOL } from "@/lib/terminal/vault-shared";
@@ -11,7 +14,9 @@ export default async function DeployVaultPage({ searchParams }: { searchParams: 
   const sp = await searchParams;
   const id = ((Array.isArray(sp.pool) ? sp.pool[0] : sp.pool) ?? DEFAULT_VAULT_POOL).trim().toLowerCase();
   const p = await getPool(id);
-  const ok = p !== null && p.protocol === "v4" && p.hooks === ZERO_ADDRESS;
+  const factory = vaultFactory();
+  const ok = p !== null && p.protocol === "v4" && (factory !== null || p.hooks === ZERO_ADDRESS);
+  const made = ok && factory && p ? await factoryVaultOf(p.poolId) : null;
   const sym = (t: { symbol: string | null; address: string }) => t.symbol ?? short(t.address);
   return (
     <>
@@ -22,7 +27,7 @@ export default async function DeployVaultPage({ searchParams }: { searchParams: 
         <input id="pool" name="pool" type="text" placeholder="0x… Uniswap v4 pool id" defaultValue={id} maxLength={66} spellCheck={false} autoComplete="off" />
         <button type="submit" className="t-btn ghost">Use this pool</button>
       </form>
-      {!ok && <p className="t-lead">{p === null ? "That pool id is not known to the Terminal." : "Vaults support Uniswap v4 pools without a hook. Pick another pool."}</p>}
+      {!ok && <p className="t-lead">{p === null ? "That pool id is not known to the Terminal." : factory ? "Vaults support Uniswap v4 pools. Pick another pool." : "Vaults support Uniswap v4 pools without a hook. Pick another pool."}</p>}
       {ok && p && (
         <div className="vt-grid">
           <div className="vt-card">
@@ -38,7 +43,10 @@ export default async function DeployVaultPage({ searchParams }: { searchParams: 
               <li><b>Open</b> the vault and make a first small deposit to start its position.</li>
             </ol>
           </div>
-          <VaultDeploy pair={`${sym(p.token0)}/${sym(p.token1)}`} poolKey={{ currency0: p.token0.address as `0x${string}`, currency1: p.token1.address as `0x${string}`, fee: p.fee, tickSpacing: p.tickSpacing, hooks: p.hooks as `0x${string}` }} />
+          {factory
+            ? <div className="vt-card"><p className="t-lead">{made ? "This pool already has its vault." : "The factory creates this pool's vault in one transaction. Anyone can press it."}</p>
+                {made ? <a className="t-btn" href={`/terminal/vaults/${made}`}>Open vault</a> : <CreateVault factory={factory} poolId={p.poolId} poolKey={{ currency0: p.token0.address as `0x${string}`, currency1: p.token1.address as `0x${string}`, fee: p.fee, tickSpacing: p.tickSpacing, hooks: p.hooks as `0x${string}` }} />}</div>
+            : <VaultDeploy pair={`${sym(p.token0)}/${sym(p.token1)}`} poolKey={{ currency0: p.token0.address as `0x${string}`, currency1: p.token1.address as `0x${string}`, fee: p.fee, tickSpacing: p.tickSpacing, hooks: p.hooks as `0x${string}` }} />}
         </div>
       )}
     </>
