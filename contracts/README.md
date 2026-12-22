@@ -30,3 +30,9 @@ RPC_URL=<Elysium RPC> npm test
 `npm test` compiles with the bundled solc 0.8.26 and runs `test/vault.sim.ts`, which simulates the whole life cycle
 (deploy, two deposits, trades that leave fees, compound, two withdrawals, and the calls that must revert) against the
 live HYPE/USDC 0.3% pool inside one `eth_simulateV1` block. No transaction is sent.
+
+## Platform share and deployment
+
+- The constructor takes `feeBps` (hundredths of a percent, at most 2000 = 20%). That share of the **trading fees** the position earns is set aside in `owed0`/`owed1` each time fees are collected; deposits are never charged. `claimPlatformFees()` (callable by anyone) pays it to `feeRecipient`, which is the address that deployed the vault. Rate and recipient are immutable.
+- `node build.mjs` also writes `../src/lib/terminal/vault-artifact.json` (ABI, creation code, runtime code and the positions of the immutable slots). The Terminal deploys from it at `/terminal/vaults/deploy` using the visitor's wallet, and `/terminal/vaults/<address>` only opens an address whose runtime code equals this build with the immutable slots blanked and whose PositionManager and StateView are Uniswap's.
+- Once a vault is deployed from a given artifact, do not regenerate the artifact from changed source: the deployed vault would stop passing that check. Add listed vault addresses to `src/lib/terminal/vaults.json`.

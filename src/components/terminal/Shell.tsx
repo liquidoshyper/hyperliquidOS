@@ -25,11 +25,11 @@ const NAV = [
   { href: "/terminal/tokens", label: "Tokens", icon: I.tokens },
   { href: "/terminal/positions", label: "Portfolio", icon: I.positions },
   { href: "/terminal/optimizer", label: "Optimizer", icon: I.opt },
+  { href: "/terminal/vaults", label: "Vaults", icon: I.lock },
   { href: "/terminal/rewards", label: "Rewards", icon: I.reward },
   { href: "/terminal/intelligence", label: "Intelligence", icon: I.intel },
   { href: "/terminal/methodology", label: "Methodology", icon: I.method },
 ];
-const NEXT = ["Vaults"];
 
 function ageText(s: number | null) {
   if (s === null) return "";
@@ -60,10 +60,6 @@ export function Shell({ status, children }: { status: Status; children: React.Re
             <a key={n.href} href={n.href} aria-current={n === active ? "page" : undefined}><Icon d={n.icon} />{n.label}</a>
           ))}
         </nav>
-        <div className="sh-group">Coming next</div>
-        <div className="sh-nav sh-locked" aria-label="Modules not released yet">
-          {NEXT.map((n) => <span key={n}><Icon d={I.lock} />{n}<i>soon</i></span>)}
-        </div>
         <div className="sh-card">
           <div className="sh-card-top"><span>Indexed to block</span><span className={`sh-state ${state}`}><i aria-hidden="true" />{stateText}</span></div>
           <b>{status.block !== null ? status.block.toLocaleString("en-US") : "–"}</b>
