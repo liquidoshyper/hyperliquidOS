@@ -81,3 +81,18 @@ export function buildMintV3(a: { token0: `0x${string}`; token1: `0x${string}`; f
   if (value === 0n) return { to: V3_POSITION_MANAGER, data: mint, value };
   return { to: V3_POSITION_MANAGER, data: encodeFunctionData({ abi: v3MintAbi, functionName: "multicall", args: [[mint, encodeFunctionData({ abi: v3MintAbi, functionName: "refundETH" })]] }), value };
 }
+
+const v3IncreaseAbi = parseAbi([
+  "struct IncreaseParams { uint256 tokenId; uint256 amount0Desired; uint256 amount1Desired; uint256 amount0Min; uint256 amount1Min; uint256 deadline; }",
+  "function increaseLiquidity(IncreaseParams params) payable returns (uint128 liquidity, uint256 amount0, uint256 amount1)",
+  "function refundETH() payable",
+  "function multicall(bytes[] data) payable returns (bytes[] results)",
+]);
+
+/** Adds to an existing v3 position. `value` pays the WHYPE side in HYPE, as in buildMintV3. */
+export function buildIncreaseV3(a: { tokenId: bigint; amount0Desired: bigint; amount1Desired: bigint; amount0Min: bigint; amount1Min: bigint; deadline: bigint; value: bigint }): { to: `0x${string}`; data: `0x${string}`; value: bigint } {
+  const { value, ...params } = a;
+  const inc = encodeFunctionData({ abi: v3IncreaseAbi, functionName: "increaseLiquidity", args: [params] });
+  if (value === 0n) return { to: V3_POSITION_MANAGER, data: inc, value };
+  return { to: V3_POSITION_MANAGER, data: encodeFunctionData({ abi: v3IncreaseAbi, functionName: "multicall", args: [[inc, encodeFunctionData({ abi: v3IncreaseAbi, functionName: "refundETH" })]] }), value };
+}
