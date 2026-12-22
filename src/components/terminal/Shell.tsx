@@ -1,5 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import type { Status } from "@/lib/terminal/data";
 import { ConnectWallet } from "./ConnectWallet";
@@ -47,8 +48,11 @@ export function Shell({ status, children }: { status: Status; children: React.Re
   const lag = status.lagSeconds ?? Infinity;
   const state = !status.ready ? "wait" : lag < 120 ? "ok" : lag < 3600 ? "warn" : "sync";
   const stateText = { wait: "Starting", ok: "Live", warn: "Delayed", sync: "Syncing history" }[state];
+  const [min, setMin] = useState(false);
+  useEffect(() => { try { if (localStorage.getItem("hylq.side") === "min") setMin(true); } catch {} }, []);
+  const toggle = () => setMin((v) => { try { localStorage.setItem("hylq.side", v ? "full" : "min"); } catch {} return !v; });
   return (
-    <div className="sh">
+    <div className={min ? "sh sh-min" : "sh"}>
       <aside className="sh-side">
         <a href="/" className="sh-brand"><img src="/hylq-mark.png" alt="" width={24} height={25} /><span>HYLQ</span><em>Terminal</em></a>
         <form className="sh-jump" action="/terminal/pools" method="get" role="search">
@@ -59,7 +63,7 @@ export function Shell({ status, children }: { status: Status; children: React.Re
         <span className="sh-wallet-m"><ConnectWallet compact /></span>
         <nav className="sh-nav" aria-label="Terminal">
           {NAV.map((n) => (
-            <a key={n.href} href={n.href} aria-current={n === active ? "page" : undefined}><Icon d={n.icon} />{n.label}</a>
+            <a key={n.href} href={n.href} title={n.label} aria-current={n === active ? "page" : undefined}><Icon d={n.icon} />{n.label}</a>
           ))}
         </nav>
         <div className="sh-card">
@@ -70,6 +74,9 @@ export function Shell({ status, children }: { status: Status; children: React.Re
       </aside>
       <div className="sh-body">
         <header className="sh-top">
+          <button type="button" className="sh-toggle" onClick={toggle} aria-pressed={min} aria-label={min ? "Show the side menu" : "Hide the side menu"} title={min ? "Show menu" : "Hide menu"}>
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2.500 3h11v10h-11zM6 3v10" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" /><path d={min ? "M9 6.500 10.800 8 9 9.500" : "M11 6.500 9.200 8 11 9.500"} fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </button>
           <div className="sh-crumb"><a href="/terminal">Terminal</a><span>/</span><strong>{active.label}</strong></div>
           <span className={`sh-pill ${state}`} role="status"><i aria-hidden="true" />{stateText}{status.ready && status.lagSeconds !== null ? ` · updated ${ageText(status.lagSeconds)}` : ""}</span>
           <span className="sh-wallet"><ConnectWallet compact /></span>
