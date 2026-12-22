@@ -26,7 +26,7 @@ export default async function TokensPage({ searchParams }: { searchParams: Promi
       <Tabs label="Rank tokens by" current={sort} items={SORTS.map((x) => ({ key: x.key, label: x.label, href: x.key === "tvl" ? "/terminal/tokens" : `/terminal/tokens?sort=${x.key}` }))} />
       {rows.length === 0 ? <p className="t-empty">This ranking fills in once chain history is fully indexed. The New tab lists tokens already.</p> : (
         <div className="t-table-wrap"><table className="t-table ranked">
-          <thead><tr><th scope="col" className="t-rank">#</th><th scope="col">Token</th><th scope="col" className="r">Price</th><th scope="col" className="r">Pool TVL (reference side)</th><th scope="col" className="r">Volume 24h</th><th scope="col" className="r">{sort === "trending" ? "Swaps 24h" : "Pools"}</th></tr></thead>
+          <thead><tr><th scope="col" className="t-rank">#</th><th scope="col">Token</th><th scope="col" className="r">Price</th><th scope="col" className="r">Pool TVL (reference side)</th><th scope="col" className="r">Volume 24h</th><th scope="col" className="r">{sort === "trending" ? "Swaps 24h" : "Pools"}</th><th scope="col" className="r" aria-label="Trade" /></tr></thead>
           <tbody>
             {rows.map((t, i) => (
               <tr key={t.address} style={{ "--i": Math.min(i, 14) } as React.CSSProperties}>
@@ -36,6 +36,7 @@ export default async function TokensPage({ searchParams }: { searchParams: Promi
                 <BarCell value={t.tvlRefUsd} max={maxTvl}>{usd(t.tvlRefUsd)}</BarCell>
                 <BarCell value={t.volumeUsd24h} max={maxVol}>{usd(t.volumeUsd24h)}</BarCell>
                 <td className="r">{(sort === "trending" ? t.swaps24h ?? 0 : t.pools).toLocaleString("en-US")}</td>
+                <td className="r"><a className="t-trade" href={`/terminal/tokens/${t.address}/trade`}>Trade</a></td>
               </tr>
             ))}
           </tbody>

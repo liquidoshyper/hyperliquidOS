@@ -10,6 +10,8 @@ const KNOWN: Record<string, string> = {
   "0xba876237b0f021a6c6d852d6c26e107997cc5e81": "/icons/hype.svg",
   "0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65": "/icons/usdc.svg",
   "0x21b49410d4d57b2dd4bac12742566946d4bbda08": "/hylq-logo-clean.png",
+  "0x248888d396a546a69a188f3deb476964e581e9d0": "/icons/hype.svg", // kHYPE, Kinetiq staked HYPE
+  "0xe45a355d9e9cad2ad85f2d03e3ee3102a036acf0": "/icons/elysium.png", // KNTQ
 };
 
 export function TokenIcon({ address, symbol, size = 20 }: { address: string; symbol?: string | null; size?: number }) {

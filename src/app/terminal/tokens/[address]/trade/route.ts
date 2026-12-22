@@ -1,0 +1,20 @@
+import { NextResponse } from "next/server";
+import { db } from "@/lib/db";
+
+export const dynamic = "force-dynamic";
+
+/** Sends "Trade" on a token row to the swap panel of that token's deepest pool, or to its pool list when none is priced. */
+export async function GET(req: Request, ctx: { params: Promise<{ address: string }> }) {
+  const address = (await ctx.params).address.toLowerCase();
+  const to = (path: string) => NextResponse.redirect(new URL(path, req.url), 307);
+  if (!/^0x[0-9a-f]{40}$/.test(address)) return to("/terminal/tokens");
+  try {
+    const sql = await db();
+    const rows = await sql<{ pool_id: string }[]>`
+      SELECT p.pool_id FROM pools p JOIN pool_stats s ON s.chain_id = p.chain_id AND s.pool_id = p.pool_id
+      WHERE p.chain_id = 99901 AND (p.currency0 = ${address} OR p.currency1 = ${address}) AND s.tvl_ref_usd IS NOT NULL
+      ORDER BY s.tvl_ref_usd DESC LIMIT 1`;
+    if (rows[0]) return to(`/terminal/pools/${rows[0].pool_id}#trade`);
+  } catch { /* fall through to the list */ }
+  return to(`/terminal/pools?token=${address}`);
+}
