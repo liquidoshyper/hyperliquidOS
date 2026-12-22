@@ -1,4 +1,3 @@
-import { notFound } from "next/navigation";
 import { AutoRefresh } from "@/components/terminal/AutoRefresh";
 import { ConnectWallet } from "@/components/terminal/ConnectWallet";
 import { PairName, Tile } from "@/components/terminal/parts";
@@ -14,7 +13,19 @@ export default async function VaultPage({ params, searchParams }: { params: Prom
   const sp = await searchParams;
   const owner = ((Array.isArray(sp.owner) ? sp.owner[0] : sp.owner) ?? "").trim().toLowerCase();
   const v = await getVault(address, /^0x[0-9a-f]{40}$/.test(owner) ? owner : undefined);
-  if (!v) notFound();
+  if (!v) {
+    const wellFormed = /^0x[0-9a-f]{40}$/.test(address.toLowerCase());
+    return (
+      <>
+        <div className="t-headrow"><h1 className="t-h1">No vault at this address</h1></div>
+        <p className="t-lead">{wellFormed ? <>The address {short(address)} does not run the HYLQ vault contract. A wallet address is not a vault: the vault gets its own address when it is deployed, shown on the deploy page once the transaction is mined.</> : "That is not a contract address."}</p>
+        <div className="rw-cta">
+          <a className="t-btn" href="/terminal/vaults/deploy">Deploy a vault</a>
+          <a className="t-btn ghost" href="/terminal/vaults">All vaults</a>
+        </div>
+      </>
+    );
+  }
   const supply = BigInt(v.totalSupply), mine = v.ownerShares !== null ? BigInt(v.ownerShares) : null;
   const part = mine !== null && supply > 0n ? Number((mine * 1_000_000n) / supply) / 1_000_000 : null;
   const sym = (t: typeof v.token0) => t.symbol ?? short(t.address);
