@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
-import { CopyAddress } from "@/components/CopyAddress";
 import { CountUp } from "@/components/Motion";
 import { RevealOnScroll } from "@/components/Reveal";
+import { ScrollFx } from "@/components/ScrollFx";
 import { TokenIcon } from "@/components/terminal/TokenIcon";
 import { getOverview, getPool, getStatus, listPools, listTokens, type Overview, type PoolEvent, type PoolRow, type Status, type TokenRow } from "@/lib/terminal/data";
 import { ago, apr, feeLabel, fromRaw, num, usd } from "@/lib/terminal/format";
@@ -10,9 +10,17 @@ import { listVaults, type VaultInfo } from "@/lib/terminal/vault";
 
 export const dynamic = "force-dynamic";
 
-const HYLQ_TOKEN = "0x21b49410d4d57b2dd4bac12742566946d4bbda08";
 const HYLQ_POOL = "0x0db7e0f143e646af6711173d3f2343f8634b0f4054b0fd5bbb9598d9085b3d60";
 const FEED_POOL = "0xb3032695ffb0a66e6342876dd2386835471466cb2bb70f341947d98a69e265cc"; // HYPE/USDC 0.3%, the reference pool
+
+const GO = [
+  { id: "trade", href: "/terminal/pools", title: "Trade", text: "Buy or sell any token in its pool, with a live quote before you sign.", note: "All pools", icon: "M7 7h11l-3-3M17 17H6l3 3" },
+  { id: "liquidity", href: "/terminal/pools?sort=tvl", title: "Add liquidity", text: "Pick a pool and a price range, then earn the swap fees it collects.", note: "Largest pools", icon: "M12 3c3.5 4 6 7 6 10a6 6 0 0 1-12 0c0-3 2.500-6 6-10z" },
+  { id: "vaults", href: "/terminal/vaults", title: "Vaults", text: "Deposit once. The vault holds the position and puts fees back in.", note: "Vaults", icon: "M4 6h16v12H4zM12 10v4M9 12h6" },
+  { id: "portfolio", href: "/terminal/positions", title: "Portfolio", text: "Your tokens, positions and uncollected fees on one page.", note: "Connect a wallet", icon: "M4 19V9m5 10V5m5 14v-7m5 7V8" },
+  { id: "rewards", href: "/terminal/rewards", title: "Rewards", text: "Points for liquidity in the HYPE/HYLQ pool, counted every hour.", note: "Season 1", icon: "M12 4l2.300 4.700 5.200.800-3.800 3.700.900 5.200L12 15.900 7.400 18.400l.900-5.200L4.500 9.500l5.200-.800z" },
+  { id: "hylq", href: `/terminal/pools/${HYLQ_POOL}`, title: "$HYLQ", text: "The HYPE/HYLQ pool on Uniswap v4: price, depth and every swap.", note: "Open the pool", icon: "", token: true },
+];
 
 const NAV: [string, string][] = [["Markets", "/terminal"], ["Pools", "/terminal/pools"], ["Tokens", "/terminal/tokens"], ["Portfolio", "/terminal/positions"], ["Vaults", "/terminal/vaults"], ["Rewards", "/terminal/rewards"]];
 
@@ -83,6 +91,8 @@ export default async function Home() {
   return (
     <div className="mx">
       <RevealOnScroll />
+      <ScrollFx />
+      <i className="mx-progress" aria-hidden="true" />
       <header className="mx-nav">
         <a href="/" className="mx-brand" aria-label="HYLQ home"><img src="/hylq-mark.png" alt="" width={29} height={30} /><b>HYLQ</b></a>
         <nav aria-label="Product">{NAV.map(([l, h]) => <a key={h} href={h}>{l}</a>)}</nav>
@@ -90,11 +100,11 @@ export default async function Home() {
       </header>
 
       <section className="mx-hero">
-        <div className="mx-sky" aria-hidden="true"><i className="mx-stars" /><i className="mx-limb" /></div>
+        <div className="mx-sky" aria-hidden="true" data-par="0.28"><i className="mx-stars" /><i className="mx-limb" /></div>
         {pools.length >= 6 && (
           <div className="mx-float" aria-hidden="true">
             {pools.slice(0, 6).map((p, i) => (
-              <div key={p.poolId} className={`mx-fl f${i}`}>
+              <div key={p.poolId} className={`mx-fl f${i}`} data-par={[0.34, 0.2, 0.12, 0.26, 0.08, 0.4][i]}>
                 <div className="mx-fl-top"><PairIcons p={p} size={22} /><span>{sym(p.token0.symbol)}/{sym(p.token1.symbol)}</span></div>
                 <b>{usd(p.volumeUsd24h, { compact: true })}</b>
                 <i>vol 24h · {feeLabel(p.fee)}</i>
@@ -102,7 +112,7 @@ export default async function Home() {
             ))}
           </div>
         )}
-        <div className="mx-hero-copy">
+        <div className="mx-hero-copy" data-fade="">
           <a href="/terminal" className="mx-pill"><span className="dot" aria-hidden="true" />{isLive ? "Live on Elysium" : "On Elysium"}{status?.block ? ` · block ${status.block.toLocaleString("en-US")}` : ""}</a>
           <h1>Every pool on Elysium.<br /><em>Any token, any hour.</em></h1>
           <p>Prices, volume and fees are public and read straight from the chain. Find a pool, trade it, add liquidity or put it in a vault, all from your own wallet.</p>
@@ -195,22 +205,29 @@ export default async function Home() {
       </section>
 
       <section className="mx-devices">
-        <div className="mx-sky low" aria-hidden="true"><i className="mx-limb" /></div>
+        <div className="mx-sky low" aria-hidden="true" data-par="0.12"><i className="mx-limb" /></div>
         <div className="mx-head center reveal"><h2>Check a pool on the go.<br />Manage it at your desk.</h2><p>The same Terminal on phone and desktop. Connect the wallet you already use.</p></div>
-        <div className="mx-device-row reveal">
+        <div className="mx-device-row" data-grow="">
           <div className="mx-desk"><div className="mx-desk-bar" aria-hidden="true"><i /><i /><i /><span>hylq.fi/terminal</span></div><img src="/landing/markets.webp" alt="The HYLQ Terminal markets page on desktop" loading="lazy" width={1440} height={900} /></div>
           <div className="mx-phone"><img src="/landing/m-pool.webp" alt="A pool page in the HYLQ Terminal on a phone" loading="lazy" width={585} height={1266} /></div>
         </div>
       </section>
 
-      <section className="mx-section mx-token reveal">
-        <div><div className="mx-token-top"><img src="/hylq-logo-clean.png" alt="" width={44} height={44} /><h2>$HYLQ is on Elysium.</h2></div>
-          <p>$HYLQ trades in a Uniswap v4 pool against HYPE. Check the contract address before you trade.</p>
-          <CopyAddress value={HYLQ_TOKEN} label="the $HYLQ contract address" /></div>
-        <div className="mx-cta"><a href={`/terminal/pools/${HYLQ_POOL}`} className="mx-btn">Trade $HYLQ</a><a href="/terminal/rewards" className="mx-btn ghost">Rewards</a></div>
+      <section className="mx-section mx-go">
+        <div className="mx-head reveal"><h2>Go straight to it.</h2><p>Every part of the Terminal is one tap away.</p></div>
+        <div className="mx-go-grid">
+          {GO.map((g, i) => (
+            <a key={g.href} href={g.href} className="mx-go-card reveal" style={{ transitionDelay: `${i * 70}ms` }}>
+              <span className="mx-go-ic" aria-hidden="true">{g.token ? <img src="/hylq-logo-clean.png" alt="" width={26} height={26} /> : <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={g.icon} /></svg>}</span>
+              <b>{g.title}</b>
+              <p>{g.text}</p>
+              <i>{g.id === "vaults" ? `${vaults.length} ${vaults.length === 1 ? "vault" : "vaults"} open` : g.id === "trade" && o ? `${o.pools.toLocaleString("en-US")} pools` : g.note}<span aria-hidden="true">→</span></i>
+            </a>
+          ))}
+        </div>
       </section>
 
-      <section className="mx-final">
+      <section className="mx-final" data-par="0.1">
         <h2 className="reveal">Read every pool,<br />or just trade them.</h2>
         {o && <p className="reveal">{o.pools.toLocaleString("en-US")} pools and {o.tokens.toLocaleString("en-US")} tokens, indexed from the first block.</p>}
         <div className="mx-cta center reveal"><a href="/terminal" className="mx-btn">Open Terminal</a><a href="/terminal/api" className="mx-btn ghost">Build on the API</a></div>
