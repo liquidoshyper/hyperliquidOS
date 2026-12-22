@@ -91,6 +91,17 @@ export default async function Home() {
 
       <section className="mx-hero">
         <div className="mx-sky" aria-hidden="true"><i className="mx-stars" /><i className="mx-limb" /></div>
+        {pools.length >= 6 && (
+          <div className="mx-float" aria-hidden="true">
+            {pools.slice(0, 6).map((p, i) => (
+              <div key={p.poolId} className={`mx-fl f${i}`}>
+                <div className="mx-fl-top"><PairIcons p={p} size={22} /><span>{sym(p.token0.symbol)}/{sym(p.token1.symbol)}</span></div>
+                <b>{usd(p.volumeUsd24h, { compact: true })}</b>
+                <i>vol 24h · {feeLabel(p.fee)}</i>
+              </div>
+            ))}
+          </div>
+        )}
         <div className="mx-hero-copy">
           <a href="/terminal" className="mx-pill"><span className="dot" aria-hidden="true" />{isLive ? "Live on Elysium" : "On Elysium"}{status?.block ? ` · block ${status.block.toLocaleString("en-US")}` : ""}</a>
           <h1>Every pool on Elysium.<br /><em>Any token, any hour.</em></h1>
