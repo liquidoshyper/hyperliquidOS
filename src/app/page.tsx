@@ -238,7 +238,7 @@ export default async function Home() {
         <div className="mx-foot-cols">
           <div><b>Product</b><a href="/terminal">Markets</a><a href="/terminal/pools">Pools</a><a href="/terminal/tokens">Tokens</a><a href="/terminal/positions">Portfolio</a><a href="/terminal/vaults">Vaults</a><a href="/terminal/rewards">Rewards</a></div>
           <div><b>Tools</b><a href="/terminal/optimizer">Optimizer</a><a href="/terminal/intelligence">Intelligence</a><a href="/terminal/api">API</a></div>
-          <div><b>Resources</b><a href="/terminal/methodology">Methodology</a><a href="https://github.com/liquidoshyper/hyperliquidOS" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://elysium.kinetiq.xyz/explorer" target="_blank" rel="noopener noreferrer">Explorer</a></div>
+          <div><b>Resources</b><a href="/terminal/methodology">Methodology</a><a href="https://elysium.kinetiq.xyz/explorer" target="_blank" rel="noopener noreferrer">Explorer</a></div>
         </div>
       </footer>
     </div>
