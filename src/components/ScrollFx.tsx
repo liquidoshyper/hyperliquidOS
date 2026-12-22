@@ -13,7 +13,9 @@ import { prefersReducedMotion } from "@/lib/pointer";
 export function ScrollFx() {
   useEffect(() => {
     if (prefersReducedMotion()) return;
-    const par = [...document.querySelectorAll<HTMLElement>("[data-par]")].map((el) => ({ el, k: Number(el.dataset.par) || 0 }));
+    // Touch devices scroll on the compositor: moving large masked layers from script there shows up as flicker, so parallax is desktop only.
+    const touch = window.matchMedia("(pointer: coarse)").matches;
+    const par = touch ? [] : [...document.querySelectorAll<HTMLElement>("[data-par]")].map((el) => ({ el, k: Number(el.dataset.par) || 0 }));
     const fade = [...document.querySelectorAll<HTMLElement>("[data-fade]")];
     const grow = [...document.querySelectorAll<HTMLElement>("[data-grow]")];
     const bar = document.querySelector<HTMLElement>(".mx-progress");

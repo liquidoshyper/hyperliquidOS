@@ -2,6 +2,9 @@
 import { CountUp } from "@/components/Motion";
 import { RevealOnScroll } from "@/components/Reveal";
 import { ScrollFx } from "@/components/ScrollFx";
+import { LiveRefresh } from "@/components/LiveRefresh";
+import { db } from "@/lib/db";
+import { BUNDLED_ICON_TOKENS } from "@/lib/terminal/known-icons";
 import { TokenIcon } from "@/components/terminal/TokenIcon";
 import { getOverview, getPool, getStatus, listPools, listTokens, type Overview, type PoolEvent, type PoolRow, type Status, type TokenRow } from "@/lib/terminal/data";
 import { ago, apr, feeLabel, fromRaw, num, usd } from "@/lib/terminal/format";
@@ -48,18 +51,34 @@ async function liveData(): Promise<Live> {
   try {
     const status = await getStatus();
     if (!status.ready) return { ...empty, status };
-    const [o, pools, tokens, vaults, detail] = await Promise.all([
+    const [o, allPools, allTokens, vaults, detail] = await Promise.all([
       getOverview(),
-      listPools({ sort: status.statsReady ? "volume" : "new", pageSize: 12 }).then((r) => r.rows),
-      listTokens({ sort: status.statsReady ? "volume" : "new", pageSize: 14 }).then((r) => r.rows),
+      listPools({ sort: status.statsReady ? "volume" : "new", pageSize: 60 }).then((r) => r.rows),
+      listTokens({ sort: status.statsReady ? "volume" : "new", pageSize: 60 }).then((r) => r.rows),
       withTimeout(listVaults(), 4000, [] as VaultInfo[]),
       withTimeout(getPool(FEED_POOL), 4000, null),
     ]);
+    // The landing page only shows tokens that have a real logo: one shipped with the site or one their contract points to.
+    const has = await withLogo([...new Set([...allTokens.map((t) => t.address), ...allPools.flatMap((p) => [p.token0.address, p.token1.address])])]);
+    const pools = allPools.filter((p) => has(p.token0.address) && has(p.token1.address)).slice(0, 12);
+    // WHYPE is HYPE in wrapped form and carries the same mark, so it is not listed a second time.
+    const tokens = allTokens.filter((t) => has(t.address) && t.priceUsd !== null && t.address.toLowerCase() !== "0xba876237b0f021a6c6d852d6c26e107997cc5e81").slice(0, 14);
     const aprs = await withTimeout(poolFeeAprs(pools.map((p) => p.poolId)), 3000, new Map<string, number>());
     return { status, o, pools, tokens, aprs, vaults, feed: (detail?.events ?? []).filter((e) => e.kind === "swap").slice(0, 6), feedPool: detail };
   } catch {
     return empty;
   }
+}
+
+async function withLogo(addresses: string[]): Promise<(a: string) => boolean> {
+  const list = addresses.map((a) => a.toLowerCase());
+  let stored = new Set<string>();
+  try {
+    const sql = await db();
+    const rows = await withTimeout(sql<{ address: string }[]>`select address from tokens where chain_id = 99901 and address = any(${list}) and logo is not null`, 3000, [] as { address: string }[]);
+    stored = new Set(rows.map((r) => r.address.toLowerCase()));
+  } catch { /* fall back to the bundled marks only */ }
+  return (a) => BUNDLED_ICON_TOKENS.has(a.toLowerCase()) || stored.has(a.toLowerCase());
 }
 
 const abs = (raw: string | null) => (raw ? raw.replace("-", "") : null);
@@ -92,7 +111,7 @@ export default async function Home() {
     <div className="mx">
       <RevealOnScroll />
       <ScrollFx />
-      <i className="mx-progress" aria-hidden="true" />
+      <LiveRefresh seconds={15} />
       <header className="mx-nav">
         <a href="/" className="mx-brand" aria-label="HYLQ home"><img src="/hylq-mark.png" alt="" width={29} height={30} /><b>HYLQ</b></a>
         <nav aria-label="Product">{NAV.map(([l, h]) => <a key={h} href={h}>{l}</a>)}</nav>

@@ -889,3 +889,20 @@ dialog.al .al-go { white-space: normal; height: auto; min-height: 44px; padding-
   .sh-min .sh-nav a svg { width: 18px; height: 18px; }
 }
 @media (max-width: 900px) { .sh-toggle { display: none; } }
+
+/* ---- Trial landing: phone fixes (content pushed right, flicker while scrolling) ---- */
+.mx-steps { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .mx-steps > *, .mx-steps-side > * { min-width: 0; }
+.mx-row-num span { white-space: nowrap; }
+.mx-final::before { filter: none; background: linear-gradient(180deg, #073842 0%, rgba(7,56,66,.12) 30%, rgba(6,48,58,.08) 70%, #06303a 100%), url(/landing/sky-clouds.webp) 50% 40% / cover no-repeat; }
+.mx-final::after { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(120,230,220,.07); pointer-events: none; }
+@media (max-width: 900px) {
+  .mx-steps { grid-template-columns: minmax(0, 1fr); }
+  .mx-row { gap: 10px; padding: 10px; } .mx-row-main span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mx-steps .mx-cta .mx-btn { flex: 1 1 0; min-width: 0; padding: 0 10px; white-space: nowrap; }
+  .mx-fl, .mx-go-card, .mx-menu-pop { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .mx-hero .mx-sky::after, .mx-hero-copy, .mx-device-row { will-change: auto; }
+  .mx-hero .mx-sky::after { transform: none; }
+  .mx-device-row { transform: none; opacity: 1; } .mx-device-row .mx-phone { transform: none; }
+}
+.mx-grid3 > *, .mx-go-grid > * { min-width: 0; }
+@media (max-width: 600px) { .mx-grid3 { grid-template-columns: minmax(0, 1fr); } .mx-tcard dl { min-width: 0; } }
