@@ -36,6 +36,11 @@ const MORE = [
   { href: "/terminal/tokenomics", label: "Tokenomics", icon: I.tokens },
   { href: "/terminal/rewards", label: "Rewards", icon: I.reward },
   { href: "/terminal/airdrop", label: "Airdrop", icon: I.reward },
+<<<<<<< HEAD
+=======
+  { href: "/terminal/intelligence", label: "Intelligence", icon: I.intel },
+  { href: "/terminal/lab", label: "Lab (testnet)", icon: I.intel },
+>>>>>>> c7c371b (Precompiles lab (testnet only): HyperCore reads through EL1Read)
   { href: "/terminal/api", label: "API", icon: I.api },
   { href: "/terminal/methodology", label: "Methodology", icon: I.method },
 ];
