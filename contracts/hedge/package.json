@@ -1,0 +1,7 @@
+{
+  "name": "hylq-hedge-testnet",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs" },
+  "dependencies": { "@openzeppelin/contracts": "^5.0.0", "@openzeppelin/contracts-upgradeable": "^5.0.0", "solady": "^0.1.0", "solc": "0.8.26" }
+}
