@@ -1154,3 +1154,16 @@ button.nx-token { cursor: pointer; } button.nx-token:hover { border-color: rgba(
   .tk-table, .tk-table tbody, .tk-table tr, .tk-table td { display: block; width: auto; min-width: 0; } .tk-table tr { padding: 12px 14px; margin-bottom: 8px; } .tk-table td { padding: 4px 0 !important; border: 0 !important; background: none !important; }
   .tk-table td::before { content: attr(data-l); display: block; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--subtle); }
 }
+/* Perps preview (testnet) */
+.pp-name { display: inline-flex; align-items: baseline; gap: 2px; text-decoration: none; color: var(--text); } .pp-name em { font-style: normal; color: var(--subtle); font-size: 12.5px; }
+.pp-up { color: var(--primary); } .pp-down { color: #FF6B81; }
+.pp-ticket { display: grid; gap: 14px; } .pp-side button[aria-pressed="true"]:last-child { background: #FF6B81; color: #1a0508; }
+.pp-lev { display: grid; gap: 10px; } .pp-lev input[type=range] { width: 100%; accent-color: var(--primary); } .pp-lev .nx-seg { display: flex; flex-wrap: wrap; }
+.pp-facts { display: grid; gap: 8px; margin: 0; } .pp-facts div { display: flex; justify-content: space-between; gap: 12px; font-size: 13.5px; } .pp-facts dt { color: var(--muted); } .pp-facts dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; }
+.pp-note { margin: 0; font-size: 12.5px; color: var(--subtle); text-align: center; }
+.pp-chain { padding: 20px 22px; display: grid; gap: 10px; } .pp-chain h2, .pp-book h2 { margin: 0; font-size: 16px; } .pp-chain p { margin: 0; color: var(--muted); font-size: 13.5px; }
+.pp-book { padding: 18px; display: grid; gap: 6px; } .pp-book ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.pp-book-head, .pp-book li { display: flex; justify-content: space-between; font-size: 12.5px; font-variant-numeric: tabular-nums; } .pp-book-head { color: var(--subtle); }
+.pp-book li { position: relative; padding: 3px 6px; border-radius: 6px; overflow: hidden; } .pp-book li i { position: absolute; inset: 0 0 0 auto; opacity: .16; } .pp-book li span { position: relative; }
+.pp-book li.ask i { background: #FF6B81; } .pp-book li.ask span:first-of-type { color: #FF6B81; } .pp-book li.bid i { background: var(--primary); } .pp-book li.bid span:first-of-type { color: var(--primary); }
+.pp-mid { text-align: center; font-weight: 700; padding: 6px 0; font-variant-numeric: tabular-nums; }
