@@ -31,6 +31,7 @@ const NAV = [
   { href: "/terminal/rewards", label: "Rewards", icon: I.reward },
   { href: "/terminal/airdrop", label: "Airdrop", icon: I.reward },
   { href: "/terminal/intelligence", label: "Intelligence", icon: I.intel },
+  { href: "/terminal/lab", label: "Lab (testnet)", icon: I.intel },
   { href: "/terminal/api", label: "API", icon: I.api },
   { href: "/terminal/methodology", label: "Methodology", icon: I.method },
 ];
