@@ -35,12 +35,9 @@ const MORE = [
   { href: "/terminal/intelligence", label: "Intelligence", icon: I.intel },
   { href: "/terminal/rewards", label: "Rewards", icon: I.reward },
   { href: "/terminal/airdrop", label: "Airdrop", icon: I.reward },
-<<<<<<< HEAD
-=======
-  { href: "/terminal/intelligence", label: "Intelligence", icon: I.intel },
-  { href: "/terminal/lab", label: "Lab (testnet)", icon: I.intel },
->>>>>>> c7c371b (Precompiles lab (testnet only): HyperCore reads through EL1Read)
   { href: "/terminal/api", label: "API", icon: I.api },
+  { href: "/terminal/perps", label: "Perps (testnet)", icon: I.intel },
+  { href: "/terminal/lab", label: "Lab (testnet)", icon: I.intel },
   { href: "/terminal/methodology", label: "Methodology", icon: I.method },
 ];
 const NAV = [...MAIN, ...MORE];
