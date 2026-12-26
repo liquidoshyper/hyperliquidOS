@@ -1,0 +1,26 @@
+# HYLQ
+
+> HYLQ is the liquidity terminal for Elysium (chain ID 99901, gas token HYPE). It indexes every Uniswap v4 and v3 pool on the chain and serves that data as an open, read-only API: no key, no sign-up, JSON over HTTPS, callable from any site.
+
+Nothing in the API can move funds or sign anything. USD figures are estimates from on-chain prices. Addresses are lowercase; native HYPE is the zero address. A v4 pool id is 32 bytes; a v3 pool id is the pool address. `fee` is in hundredths of a basis point (3000 = 0.3%). Token amounts are decimal strings in the token's smallest unit.
+
+## For agents and models
+
+- [MCP server](https://hylq.fi/api/mcp): Model Context Protocol over Streamable HTTP, no authentication. Tools: get_status, list_pools, get_pool, list_tokens, get_positions, list_vaults, quote_swap.
+- [OpenAPI document](https://hylq.fi/api/terminal/openapi.json): OpenAPI 3.1, for GPT actions, client generators and any tool that imports OpenAPI.
+
+## HTTP endpoints (GET, base https://hylq.fi/api/terminal)
+
+- [/status](https://hylq.fi/api/terminal/status): newest indexed block, seconds behind the chain, chain-wide totals, HYPE price
+- [/pools](https://hylq.fi/api/terminal/pools?sort=volume&pageSize=10): pools ranked; query: sort (tvl, volume, new, trending), protocol (v4, v3), q, token, page, pageSize
+- /pools/{poolId}: one pool in full, with 7 days of hourly activity, recent events and liquidity by tick
+- [/tokens](https://hylq.fi/api/terminal/tokens?sort=volume&pageSize=10): tokens with price, pool count and 24 hour activity; query: sort, page, pageSize
+- /positions?owner=0x…: a wallet's Uniswap v4 and v3 liquidity positions
+- [/vaults](https://hylq.fi/api/terminal/vaults): HYLQ vaults read from the chain
+- /quote?pool=…&zeroForOne=1|0&amount=…: what a swap returns right now, from Uniswap's Quoter
+- /logo/{tokenAddress}: token logo as a 96 px WebP image
+
+## Pages
+
+- [API reference](https://hylq.fi/terminal/api): every endpoint with parameters and sample answers
+- [Terminal](https://hylq.fi/terminal): the same data as an app
