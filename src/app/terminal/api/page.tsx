@@ -1,6 +1,8 @@
 export const metadata = { title: "HYLQ Terminal — API" };
 
-const BASE = "https://hylq.fi/api/terminal";
+import { API_BASE as BASE, HYPE_USDC_POOL, MCP_URL, TOOLS } from "@/lib/terminal/api-spec";
+
+const OPENAPI_URL = `${BASE}/openapi.json`;
 
 type Param = [name: string, values: string, note: string];
 interface Endpoint { path: string; what: string; cache: string; params: Param[]; example: string; sample: string }
@@ -153,6 +155,46 @@ export default function ApiPage() {
       <pre className="t-code">{`const res = await fetch("${BASE}/pools?sort=volume&pageSize=5");
 const { rows } = await res.json();
 for (const p of rows) console.log(p.token0.symbol, p.token1.symbol, p.volumeUsd24h);`}</pre>
+
+      <h2>Use it from anywhere</h2>
+      <p>The same data is reachable four ways, so a website, a mobile app, a script in a terminal, an agent or an AI model can all use it.</p>
+      <div className="t-table-wrap">
+        <table className="t-table">
+          <thead><tr><th>For</th><th>Address</th><th>What it is</th></tr></thead>
+          <tbody>
+            <tr><td>Apps, websites, scripts</td><td><code>{BASE}</code></td><td className="t-ep-note">Plain JSON over HTTPS. Works with fetch, curl, Python, anything.</td></tr>
+            <tr><td>Agents and AI models</td><td><code>{MCP_URL}</code></td><td className="t-ep-note">A Model Context Protocol server. The model calls the data as tools.</td></tr>
+            <tr><td>GPT actions, client generators</td><td><code>{OPENAPI_URL}</code></td><td className="t-ep-note">The API described as OpenAPI 3.1.</td></tr>
+            <tr><td>Models reading the site</td><td><code>https://hylq.fi/llms.txt</code></td><td className="t-ep-note">A short plain-text guide to all of the above.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Terminal</h3>
+      <pre className="t-code">{`curl -s "${BASE}/pools?sort=volume&pageSize=5"`}</pre>
+
+      <h3>Python</h3>
+      <pre className="t-code">{`import json, urllib.request
+
+with urllib.request.urlopen("${BASE}/tokens?sort=volume&pageSize=5") as res:
+    for t in json.load(res)["rows"]:
+        print(t["symbol"], t["priceUsd"], t["volumeUsd24h"])`}</pre>
+
+      <h3>Claude, ChatGPT and other AI apps</h3>
+      <p>Add a custom connector (some apps call it a remote MCP server) and give it the address <code>{MCP_URL}</code>. It needs no sign-in. After that you can ask in plain words, for example &quot;which Elysium pools had the most volume today?&quot;, and the model fetches the answer from HYLQ. For a custom GPT, create an action and import <code>{OPENAPI_URL}</code>.</p>
+
+      <h3>Agents and code</h3>
+      <p>Any MCP client can connect over Streamable HTTP. To check the server by hand:</p>
+      <pre className="t-code">{`curl -s ${MCP_URL} \\
+  -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \\
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"quote_swap","arguments":{"pool":"${HYPE_USDC_POOL}","zeroForOne":"1","amount":"1000000000000000000"}}}'`}</pre>
+      <div className="t-table-wrap">
+        <table className="t-table">
+          <thead><tr><th>Tool</th><th>What it does</th></tr></thead>
+          <tbody>{TOOLS.map((t) => <tr key={t.name}><td><code>{t.name}</code></td><td className="t-ep-note">{t.description}</td></tr>)}</tbody>
+        </table>
+      </div>
+      <p>Every tool only reads. Nothing here can move funds or sign for a wallet. The server answers up to 120 requests a minute per caller, and supports protocol versions 2025-03-26 through 2026-07-28.</p>
 
       <h2>Endpoints</h2>
       {ENDPOINTS.map((e) => (

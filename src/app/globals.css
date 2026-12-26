@@ -612,6 +612,8 @@ dialog.al .al-go { white-space: normal; height: auto; min-height: 44px; padding-
 .t-ep .t-table-wrap { margin-bottom: 4px; }
 .t-ep .t-table td { white-space: normal; }
 .t-ep-note { color: #CBD5DD; }
+.t-api h3 { margin: 22px 0 6px; font-size: 14px; font-weight: 700; color: var(--light); }
+.t-api td.t-ep-note { white-space: normal; min-width: 220px; }
 .t-ep .t-table td:first-child { white-space: nowrap; }
 
 /* Landing, feed-style layout */
