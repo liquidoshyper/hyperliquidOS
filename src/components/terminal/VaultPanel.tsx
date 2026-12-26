@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { TokenIcon } from "./TokenIcon";
 import { useRouter } from "next/navigation";
 import { decodeFunctionResult, encodeFunctionData, formatUnits, parseUnits } from "viem";
 import { EXPLORER } from "@/lib/terminal/format";
@@ -121,31 +122,31 @@ export function VaultPanel({ vault, poolId, token0, token1, tickLower, tickUpper
   }
 
   return (
-    <div className="vt-card">
-      <div className="al-seg vt-tabs" role="tablist">
+    <div className="nx-card nx-desk">
+      <h2 className="nx-desk-title">{tab === "deposit" ? "New position" : "Withdraw"}</h2>
+      <div className="nx-seg nx-tabs" role="tablist">
         <button type="button" role="tab" aria-selected={tab === "deposit"} aria-pressed={tab === "deposit"} onClick={() => { setTab("deposit"); reset(); }}>Deposit</button>
         <button type="button" role="tab" aria-selected={tab === "withdraw"} aria-pressed={tab === "withdraw"} onClick={() => { setTab("withdraw"); reset(); }}>Withdraw</button>
       </div>
       {tab === "deposit"
-        ? <fieldset className="al-set" disabled={busy || (plan !== null && !finished)}>
-            <legend>Amount</legend>
-            <div className="al-amt">
-              <input type="text" inputMode="decimal" placeholder="0.0" aria-label="Amount to deposit" value={amount} maxLength={40} onChange={(e) => { setAmount(e.target.value); reset(); }} />
-              <div className="al-seg">{[token0, token1].map((t, i) => <button key={i} type="button" aria-pressed={side === i} onClick={() => { setSide(i as 0 | 1); reset(); }}>{t.symbol}</button>)}</div>
-            </div>
-          </fieldset>
-        : <fieldset className="al-set" disabled={busy || (plan !== null && !finished)}>
-            <legend>Share of your position</legend>
-            <div className="al-seg">{[25, 50, 100].map((p) => <button key={p} type="button" aria-pressed={pct === p} onClick={() => { setPct(p); reset(); }}>{p}%</button>)}</div>
-          </fieldset>}
-      {!plan && <button type="button" className="t-btn al-go" disabled={busy || (tab === "deposit" && !amount.trim())} onClick={tab === "deposit" ? previewDeposit : previewWithdraw}>{busy ? "Checking…" : "Preview"}</button>}
+        ? <label className="nx-field">
+            <span className="nx-label">You supply</span>
+            <span className="nx-row"><input className="nx-amount" type="text" inputMode="decimal" placeholder="0" aria-label="Amount to deposit" value={amount} maxLength={40} disabled={busy || (plan !== null && !finished)} onChange={(e) => { setAmount(e.target.value); reset(); }} />
+              <button type="button" className="nx-token" disabled={busy || (plan !== null && !finished)} onClick={(e) => { e.preventDefault(); setSide(side === 0 ? 1 : 0); reset(); }} aria-label={`Amount is in ${[token0, token1][side].symbol}. Switch token`}><TokenIcon address={[token0, token1][side].address} symbol={[token0, token1][side].symbol} size={24} /><b>{[token0, token1][side].symbol}</b></button></span>
+            <span className="nx-sub"><span>The matching amount of {[token0, token1][side === 0 ? 1 : 0].symbol} is worked out in the preview</span></span>
+          </label>
+        : <div className="nx-field">
+            <span className="nx-label">Share of your position to withdraw</span>
+            <div className="nx-seg">{[25, 50, 100].map((p) => <button key={p} type="button" aria-pressed={pct === p} disabled={busy || (plan !== null && !finished)} onClick={() => { setPct(p); reset(); }}>{p}%</button>)}</div>
+          </div>}
+      {!plan && <button type="button" className="t-btn nx-cta" disabled={busy || (tab === "deposit" && !amount.trim())} onClick={tab === "deposit" ? previewDeposit : previewWithdraw}>{busy ? "Checking…" : tab === "deposit" ? (amount.trim() ? "Preview deposit" : "Enter an amount") : "Preview withdrawal"}</button>}
       {plan && (
         <div className="al-plan">
           {plan.rows.length > 0 && <dl>{plan.rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
           <ol>{plan.steps.map((s, i) => <li key={i} className={i < done ? "ok" : i === done ? "now" : ""}>{s.label}</li>)}</ol>
           {finished
             ? <p className="al-done" role="status">{plan.doneText} <a href={`${EXPLORER}/tx/${hash}`} target="_blank" rel="noreferrer">View transaction</a></p>
-            : <button type="button" className="t-btn al-go" disabled={busy} onClick={next}>{busy ? "Working…" : `Step ${done + 1} of ${plan.steps.length}: confirm in wallet`}</button>}
+            : <button type="button" className="t-btn nx-cta" disabled={busy} onClick={next}>{busy ? "Working…" : `Step ${done + 1} of ${plan.steps.length}: confirm in wallet`}</button>}
         </div>
       )}
       <p className="cw-msg" role="status">{msg}</p>

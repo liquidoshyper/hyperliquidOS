@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-/** Sends "Trade" on a token row to the swap panel of that token's deepest pool, or to its pool list when none is priced. */
+/** Sends a token row's Swap link to the swap card of that token's deepest pool (?to=add: to that pool's page), or to its pool list when none is priced. */
 export async function GET(req: Request, ctx: { params: Promise<{ address: string }> }) {
   const address = (await ctx.params).address.toLowerCase();
   const to = (path: string) => NextResponse.redirect(new URL(path, req.url), 307);
@@ -15,7 +15,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ address: string
       WHERE p.chain_id = 99901 AND (p.currency0 = ${address} OR p.currency1 = ${address}) AND s.tvl_ref_usd IS NOT NULL
       ORDER BY s.tvl_ref_usd DESC LIMIT 1`;
     // ?to=add lands on the same pool's page, where Add liquidity sits at the top.
-    if (rows[0]) return to(new URL(req.url).searchParams.get("to") === "add" ? `/terminal/pools/${rows[0].pool_id}` : `/terminal/pools/${rows[0].pool_id}#trade`);
+    if (rows[0]) return to(new URL(req.url).searchParams.get("to") === "add" ? `/terminal/pools/${rows[0].pool_id}` : `/terminal/swap?pool=${rows[0].pool_id}`);
   } catch { /* fall through to the list */ }
   return to(`/terminal/pools?token=${address}`);
 }

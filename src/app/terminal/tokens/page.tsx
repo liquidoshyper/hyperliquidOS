@@ -36,7 +36,7 @@ export default async function TokensPage({ searchParams }: { searchParams: Promi
                 <BarCell value={t.tvlRefUsd} max={maxTvl}>{usd(t.tvlRefUsd)}</BarCell>
                 <BarCell value={t.volumeUsd24h} max={maxVol}>{usd(t.volumeUsd24h)}</BarCell>
                 <td className="r">{(sort === "trending" ? t.swaps24h ?? 0 : t.pools).toLocaleString("en-US")}</td>
-                <td className="r"><a className="t-trade" href={`/terminal/tokens/${t.address}/trade`}>Trade</a></td>
+                <td className="r"><a className="t-trade" href={`/terminal/tokens/${t.address}/trade?to=add`}>Add liquidity</a></td>
               </tr>
             ))}
           </tbody>

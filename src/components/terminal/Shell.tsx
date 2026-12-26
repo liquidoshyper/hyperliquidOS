@@ -1,9 +1,10 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import type { Status } from "@/lib/terminal/data";
 import { ConnectWallet } from "./ConnectWallet";
+import { TokenIcon } from "./TokenIcon";
 
 const I = {
   markets: "M2 13h3V7H2zm4.5 0h3V3h-3zm4.5 0h3V9h-3z",
@@ -21,19 +22,25 @@ const Icon = ({ d }: { d: string }) => (
   <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>
 );
 
-const NAV = [
-  { href: "/terminal", label: "Markets", icon: I.markets },
-  { href: "/terminal/pools", label: "Pools", icon: I.pools },
+const MAIN = [
+  { href: "/terminal", label: "Markets" },
+  { href: "/terminal/swap", label: "Swap" },
+  { href: "/terminal/pools", label: "Pools" },
+  { href: "/terminal/vaults", label: "Vaults" },
+  { href: "/terminal/positions", label: "Portfolio" },
+];
+const MORE = [
   { href: "/terminal/tokens", label: "Tokens", icon: I.tokens },
-  { href: "/terminal/positions", label: "Portfolio", icon: I.positions },
   { href: "/terminal/optimizer", label: "Optimizer", icon: I.opt },
-  { href: "/terminal/vaults", label: "Vaults", icon: I.lock },
+  { href: "/terminal/intelligence", label: "Intelligence", icon: I.intel },
   { href: "/terminal/rewards", label: "Rewards", icon: I.reward },
   { href: "/terminal/airdrop", label: "Airdrop", icon: I.reward },
-  { href: "/terminal/intelligence", label: "Intelligence", icon: I.intel },
   { href: "/terminal/api", label: "API", icon: I.api },
   { href: "/terminal/methodology", label: "Methodology", icon: I.method },
 ];
+const NAV = [...MAIN, ...MORE];
+export interface Tick { address: string; symbol: string; priceUsd: number }
+const tickPrice = (v: number) => "$" + (v >= 1000 ? v.toLocaleString("en-US", { maximumFractionDigits: 0 }) : v >= 1 ? v.toLocaleString("en-US", { maximumFractionDigits: 2 }) : v.toLocaleString("en-US", { maximumSignificantDigits: 4 }));
 
 function ageText(s: number | null) {
   if (s === null) return "";
@@ -43,49 +50,56 @@ function ageText(s: number | null) {
   return `${Math.round(s / 86_400)}d ago`;
 }
 
-export function Shell({ status, children }: { status: Status; children: React.ReactNode }) {
+export function Shell({ status, ticker = [], children }: { status: Status; ticker?: Tick[]; children: React.ReactNode }) {
   const path = usePathname() ?? "/terminal";
   const active = [...NAV].reverse().find((n) => path === n.href || path.startsWith(n.href + "/")) ?? NAV[0];
   const lag = status.lagSeconds ?? Infinity;
   const state = !status.ready ? "wait" : lag < 120 ? "ok" : lag < 3600 ? "warn" : "sync";
   const stateText = { wait: "Starting", ok: "Live", warn: "Delayed", sync: "Syncing history" }[state];
-  const [min, setMin] = useState(false);
-  useEffect(() => { try { if (localStorage.getItem("hylq.side") === "min") setMin(true); } catch {} }, []);
-  const toggle = () => setMin((v) => { try { localStorage.setItem("hylq.side", v ? "full" : "min"); } catch {} return !v; });
+  const [open, setOpen] = useState(false);
+  const more = useRef<HTMLDetailsElement>(null);
+  useEffect(() => { setOpen(false); if (more.current) more.current.open = false; }, [path]);
+  // Trade, pool and vault screens put a form over the photo, so the photo steps back there.
+  const dim = /^\/terminal\/(swap|pools\/|vaults)/.test(path);
+  const inMore = MORE.some((n) => n === active);
   return (
-    <div className={min ? "sh sh-min" : "sh"}>
-      <aside className="sh-side">
-        <a href="/" className="sh-brand"><img src="/hylq-mark.png" alt="" width={24} height={25} /><span>HYLQ</span><em>Terminal</em></a>
-        <form className="sh-jump" action="/terminal/pools" method="get" role="search">
+    <div className="sh nx" data-dim={dim ? "" : undefined}>
+      <header className="nx-top">
+        <a href="/" className="nx-brand"><img src="/hylq-mark.png" alt="" width={24} height={25} /><span>HYLQ</span></a>
+        <nav className={open ? "nx-nav open" : "nx-nav"} aria-label="Terminal" id="nx-nav">
+          {MAIN.map((n) => <a key={n.href} href={n.href} aria-current={n === active ? "page" : undefined}>{n.label}</a>)}
+          <details className="nx-more" ref={more}>
+            <summary aria-current={inMore ? "page" : undefined}>{inMore ? active.label : "More"}<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg></summary>
+            <div className="nx-menu">
+              {MORE.map((n) => <a key={n.href} href={n.href} aria-current={n === active ? "page" : undefined}><Icon d={n.icon} />{n.label}</a>)}
+            </div>
+          </details>
+        </nav>
+        <form className="nx-search" action="/terminal/pools" method="get" role="search">
           <label className="sr" htmlFor="sh-q">Search by token symbol, token address or pool id</label>
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.4" /><path d="M10.5 10.5 14 14" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
           <input id="sh-q" name="q" type="search" placeholder="Symbol, address, pool id" maxLength={80} autoComplete="off" />
         </form>
-        <span className="sh-wallet-m"><ConnectWallet compact /></span>
-        <nav className="sh-nav" aria-label="Terminal">
-          {NAV.map((n) => (
-            <a key={n.href} href={n.href} title={n.label} aria-current={n === active ? "page" : undefined}><Icon d={n.icon} />{n.label}</a>
-          ))}
-        </nav>
-        <div className="sh-card">
-          <div className="sh-card-top"><span>Indexed to block</span><span className={`sh-state ${state}`}><i aria-hidden="true" />{stateText}</span></div>
-          <b>{status.block !== null ? status.block.toLocaleString("en-US") : "–"}</b>
-          <div className="sh-card-note">{status.blockTime ? `Data as of ${ageText(status.lagSeconds)}` : "Waiting for the indexer"}</div>
+        <span className={`nx-chain ${state}`} role="status" title={status.block !== null ? `Indexed to block ${status.block.toLocaleString("en-US")}` : undefined}><span className="nx-chain-logo" aria-hidden="true">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/icons/elysium.png" alt="" width={20} height={20} /><i /></span>Elysium<em> · {stateText}</em></span>
+        <span className="nx-wallet"><ConnectWallet /></span>
+        <button type="button" className="nx-burger" aria-expanded={open} aria-controls="nx-nav" aria-label={open ? "Close the menu" : "Open the menu"} onClick={() => setOpen((v) => !v)}>
+          <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d={open ? "M3.5 3.5l9 9M12.5 3.5l-9 9" : "M2.5 4.5h11M2.5 8h11M2.5 11.5h11"} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
+        </button>
+      </header>
+      {status.ready && !status.statsReady && <div className="sh-banner" role="status">The indexer is still reading Elysium&apos;s history. TVL and volume appear once it reaches the newest block.</div>}
+      <main className="t-main">{children}</main>
+      <footer className="nx-foot">
+        <div className="nx-ticker" aria-label="Token prices">
+          <div className="nx-ticker-run">
+            {[0, 1].map((k) => (
+              <span key={k} aria-hidden={k === 1 ? true : undefined}>
+                {ticker.map((t) => <a key={t.address} href={`/terminal/pools?token=${t.address}`} tabIndex={k === 1 ? -1 : undefined}><TokenIcon address={t.address} symbol={t.symbol} size={16} /><b>{t.symbol}</b>{tickPrice(t.priceUsd)}</a>)}
+              </span>
+            ))}
+          </div>
         </div>
-      </aside>
-      <div className="sh-body">
-        <header className="sh-top">
-          <button type="button" className="sh-toggle" onClick={toggle} aria-pressed={min} aria-label={min ? "Show the side menu" : "Hide the side menu"} title={min ? "Show menu" : "Hide menu"}>
-            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2.500 3h11v10h-11zM6 3v10" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" /><path d={min ? "M9 6.500 10.800 8 9 9.500" : "M11 6.500 9.200 8 11 9.500"} fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          </button>
-          <div className="sh-crumb"><a href="/terminal">Terminal</a><span>/</span><strong>{active.label}</strong></div>
-          <span className={`sh-pill ${state}`} role="status"><i aria-hidden="true" />{stateText}{status.ready && status.lagSeconds !== null ? ` · updated ${ageText(status.lagSeconds)}` : ""}</span>
-          <span className="sh-wallet"><ConnectWallet compact /></span>
-          <a className="sh-x" href="https://x.com/hylqfi" target="_blank" rel="noopener noreferrer">@hylqfi</a>
-        </header>
-        {status.ready && !status.statsReady && <div className="sh-banner" role="status">The indexer is still reading Elysium&apos;s history. TVL and volume appear once it reaches the newest block.</div>}
-        <main className="t-main">{children}</main>
-      </div>
+        <span className="nx-foot-meta"><span className={`sh-state ${state}`}><i aria-hidden="true" />{stateText}</span>{status.block !== null && <>Block {status.block.toLocaleString("en-US")}{status.lagSeconds !== null ? ` · ${ageText(status.lagSeconds)}` : ""}</>}<a href="https://x.com/hylqfi" target="_blank" rel="noopener noreferrer">@hylqfi</a></span>
+      </footer>
     </div>
   );
 }

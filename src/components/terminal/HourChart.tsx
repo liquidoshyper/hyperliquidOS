@@ -1,5 +1,5 @@
 "use client";
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 
 export interface ChartPoint {
   t: string; // ISO time
@@ -27,8 +27,15 @@ const hourLabel = (iso: string) =>
  * One series over hours: a line (price) or columns (volume). One colour, so no legend; the title
  * above the chart names what is plotted. Hover or focus shows the exact value.
  */
-export function HourChart({ points, kind, format, label }: { points: ChartPoint[]; kind: "line" | "columns"; format: "usd" | "number"; label: string }) {
+export function HourChart({ points, kind, format, label, range = false }: { points: ChartPoint[]; kind: "line" | "columns"; format: "usd" | "number"; label: string; /** Draw the price range chosen in the add-liquidity card on this page. */ range?: boolean }) {
   const [active, setActive] = useState<number | null>(null);
+  const [band_, setBand] = useState<{ min: number; max: number } | null>(null);
+  useEffect(() => {
+    if (!range) return;
+    const on = (e: Event) => setBand((e as CustomEvent).detail ?? null);
+    window.addEventListener("hylq:range", on);
+    return () => window.removeEventListener("hylq:range", on);
+  }, [range]);
   const gid = useId().replace(/:/g, "");
   const fmt = (v: number) => {
     const body =
@@ -42,6 +49,12 @@ export function HourChart({ points, kind, format, label }: { points: ChartPoint[
     let lo = kind === "columns" ? 0 : Math.min(...vs);
     let hi = Math.max(...vs);
     if (hi === lo) { hi = lo === 0 ? 1 : lo * 1.01; lo = kind === "columns" ? 0 : lo * 0.99; }
+    if (band_ && kind === "line") {
+      // Make room for the chosen range, but never let a far-away bound flatten the price line.
+      const span = hi - lo;
+      lo = Math.max(Math.min(lo, band_.min), lo - span * 1.5);
+      hi = Math.min(Math.max(hi, band_.max), hi + span * 1.5);
+    }
     const pad = kind === "line" ? (hi - lo) * 0.08 : 0;
     lo -= pad; hi += pad;
     const iw = W - PAD.l - PAD.r;
@@ -49,7 +62,7 @@ export function HourChart({ points, kind, format, label }: { points: ChartPoint[
     const x = (i: number) => PAD.l + (points.length === 1 ? iw / 2 : (i / (points.length - 1)) * iw);
     const y = (v: number) => PAD.t + ih - ((v - lo) / (hi - lo)) * ih;
     return { lo, hi, iw, ih, x, y, ticks: niceTicks(lo, hi) };
-  }, [points, kind]);
+  }, [points, kind, band_]);
 
   if (points.length < 2) return <p className="t-empty">Not enough trading history to draw a chart yet.</p>;
   const band = g.iw / points.length;
@@ -79,6 +92,22 @@ export function HourChart({ points, kind, format, label }: { points: ChartPoint[
             <text x={W - PAD.r + 8} y={g.y(t) + 4} fontSize="11" fill="#8A9AA5">{fmt(t)}</text>
           </g>
         ))}
+        {band_ && kind === "line" && (() => {
+          const cy = (v: number) => Math.max(PAD.t, Math.min(PAD.t + g.ih, g.y(v)));
+          const top = cy(band_.max), bot = cy(band_.min);
+          return (
+            <g pointerEvents="none">
+              <rect x={PAD.l} y={top} width={g.iw} height={Math.max(0, bot - top)} fill="#00F5B8" opacity=".07" />
+              {[["Max", band_.max, top], ["Min", band_.min, bot]].map(([name, v, yy]) => (
+                <g key={name as string}>
+                  <line x1={PAD.l} x2={W - PAD.r} y1={yy as number} y2={yy as number} stroke="#00F5B8" strokeWidth="1.2" />
+                  <rect x={PAD.l} y={(yy as number) - (name === "Max" ? 0 : 18)} width={(`${name} ${fmt(v as number)}`.length * 6.4) + 12} height="18" rx="4" fill="#00F5B8" />
+                  <text x={PAD.l + 6} y={(yy as number) + (name === "Max" ? 13 : -5)} fontSize="11" fontWeight="700" fill="#031014">{name} {fmt(v as number)}</text>
+                </g>
+              ))}
+            </g>
+          );
+        })()}
         {kind === "line" ? (
           <>
             <path d={`M${points.map((p, i) => `${g.x(i).toFixed(1)},${g.y(p.v).toFixed(1)}`).join("L")}L${g.x(points.length - 1).toFixed(1)},${PAD.t + g.ih}L${g.x(0).toFixed(1)},${PAD.t + g.ih}Z`} fill={`url(#${gid}a)`} className="t-chart-area" />

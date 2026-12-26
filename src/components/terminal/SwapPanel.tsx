@@ -5,7 +5,8 @@ import { EXPLORER, short } from "@/lib/terminal/format";
 import { buildApprovals, erc20Abi, type Hex, PERMIT2, permit2Abi, type PoolKey, type Tx } from "@/lib/terminal/liquidity-tx";
 import { SWAP_FEE_BIPS, swapFee } from "@/lib/terminal/platform";
 import { afterFee, buildSwap, buildSwapV3, UNIVERSAL_ROUTER, WHYPE } from "@/lib/terminal/swap-tx";
-import { dryRun, type Eth, mined, readCall, sendTx, session } from "@/lib/terminal/wallet";
+import { dryRun, type Eth, mined, readCall, resolveProvider, saved, sendTx, session } from "@/lib/terminal/wallet";
+import { TokenIcon } from "./TokenIcon";
 
 const NATIVE = "0x0000000000000000000000000000000000000000";
 const SLIPPAGE = [{ label: "0.5%", bps: 50n }, { label: "1%", bps: 100n }, { label: "3%", bps: 300n }];
@@ -24,11 +25,21 @@ async function fetchQuote(poolId: string, zeroForOne: boolean, amount: bigint, s
  * Buy or sell `base` against `quote` in this Uniswap v4 or v3 pool, from the visitor's wallet through
  * Uniswap's Universal Router. The quote comes from Uniswap's Quoter; every step is dry-run before the wallet is asked.
  */
-export function SwapPanel({ poolId, poolKey, base: baseIn, quote: quoteIn, protocol = "v4" }: { poolId: string; poolKey: PoolKey; base: Token; quote: Token; protocol?: "v3" | "v4" }) {
+export function SwapPanel({ poolId, poolKey, base: baseIn, quote: quoteIn, protocol = "v4", usd, initialSide = "buy", onPick, bare = false }: {
+  poolId: string; poolKey: PoolKey; base: Token; quote: Token; protocol?: "v3" | "v4";
+  /** Dollar price of one base and one quote token, when known; shown under the amounts. */
+  usd?: { base: number | null; quote: number | null };
+  initialSide?: "buy" | "sell";
+  /** When given, the token chips open a picker instead of only naming the token. */
+  onPick?: (which: "pay" | "receive") => void;
+  /** Leaves the card frame to the parent, for use inside a tabbed card. */
+  bare?: boolean;
+}) {
   // In a v3 pool HYPE trades as its wrapped form; the router wraps and unwraps, so the visitor pays and receives plain HYPE.
   const plain = (t: Token): Token => (protocol === "v3" && t.address.toLowerCase() === WHYPE ? { ...t, symbol: "HYPE" } : t);
   const base = plain(baseIn), quote = plain(quoteIn);
-  const [side, setSide] = useState<"buy" | "sell">("buy");
+  const [side, setSide] = useState<"buy" | "sell">(initialSide);
+  const [bal, setBal] = useState<bigint | null>(null);
   const [amount, setAmount] = useState("");
   const [slip, setSlip] = useState(1);
   const [est, setEst] = useState<{ pay: bigint; out: bigint } | null>(null);
@@ -61,6 +72,39 @@ export function SwapPanel({ poolId, poolKey, base: baseIn, quote: quoteIn, proto
     return () => { clearTimeout(timer); ctl.abort(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [amount, side, poolId]);
+
+  // The wallet's balance of the token being paid, read only when a wallet is already connected and on Elysium.
+  useEffect(() => {
+    let off = false;
+    setBal(null);
+    const w = saved();
+    if (!w) return;
+    (async () => {
+      try {
+        const eth = await resolveProvider();
+        if (!eth || ((await eth.request({ method: "eth_chainId" })) as string).toLowerCase() !== "0x1863d") return;
+        const native = tin.address.toLowerCase() === (protocol === "v3" ? WHYPE : NATIVE);
+        const v = native
+          ? BigInt((await eth.request({ method: "eth_getBalance", params: [w.address, "latest"] })) as string)
+          : decodeFunctionResult({ abi: erc20Abi, functionName: "balanceOf", data: await readCall(eth, tin.address, encodeFunctionData({ abi: erc20Abi, functionName: "balanceOf", args: [w.address as Hex] })) });
+        if (!off) setBal(v);
+      } catch { /* no balance line */ }
+    })();
+    return () => { off = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tin.address, done]);
+  const useMax = () => {
+    if (bal === null) return;
+    // Native HYPE also pays for gas, so a little stays behind.
+    const native = tin.address.toLowerCase() === (protocol === "v3" ? WHYPE : NATIVE);
+    const keep = native ? 10n ** 16n : 0n;
+    const v = bal > keep ? bal - keep : 0n;
+    setAmount(formatUnits(v, tin.decimals)); reset();
+  };
+  const flip = () => { setSide(side === "buy" ? "sell" : "buy"); setAmount(""); setEst(null); reset(); };
+  const money = (v: number) => "$" + (v >= 1 ? v.toLocaleString("en-US", { maximumFractionDigits: 2 }) : v.toLocaleString("en-US", { maximumSignificantDigits: 3 }));
+  const priceOf = (t: Token) => (usd ? (t.address === base.address ? usd.base : usd.quote) : null);
+  const worth = (v: bigint | null, t: Token) => { const px = priceOf(t); return v === null || px === null ? "" : money(Number(formatUnits(v, t.decimals)) * px); };
 
   async function prepare() {
     reset(); setBusy(true);
@@ -110,26 +154,29 @@ export function SwapPanel({ poolId, poolKey, base: baseIn, quote: quoteIn, proto
 
   const finished = plan !== null && done >= plan.steps.length;
   const locked = busy || (plan !== null && done > 0 && !finished);
+  const pay = parse();
+  const chip = (t: Token, which: "pay" | "receive") => onPick
+    ? <button type="button" className="nx-token" disabled={locked} onClick={() => onPick(which)} aria-label={`${which === "pay" ? "Token to pay" : "Token to receive"}: ${t.symbol}. Choose another`}><TokenIcon address={t.address} symbol={t.symbol} size={24} /><b>{t.symbol}</b><svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
+    : <span className="nx-token"><TokenIcon address={t.address} symbol={t.symbol} size={24} /><b>{t.symbol}</b></span>;
+  const rate = est && est.pay > 0n ? Number(formatUnits(est.out, tout.decimals)) / Number(formatUnits(est.pay, tin.decimals)) : null;
   return (
-    <section className="sw" id="trade" aria-label={`Trade ${base.symbol}`}>
-      <div className="sw-tabs" role="group" aria-label="Direction">
-        <button type="button" className="buy" aria-pressed={side === "buy"} disabled={locked} onClick={() => { setSide("buy"); setAmount(""); setEst(null); reset(); }}>Buy {base.symbol}</button>
-        <button type="button" className="sell" aria-pressed={side === "sell"} disabled={locked} onClick={() => { setSide("sell"); setAmount(""); setEst(null); reset(); }}>Sell {base.symbol}</button>
-      </div>
-      <label className="sw-field">
-        <span>You pay</span>
-        <span className="sw-in"><input type="text" inputMode="decimal" placeholder="0.0" value={amount} maxLength={40} disabled={locked} onChange={(e) => { setAmount(e.target.value); reset(); }} /><b>{tin.symbol}</b></span>
+    <section className={bare ? "sw2" : "nx-card sw2"} id={bare ? undefined : "trade"} aria-label={`Swap ${base.symbol} and ${quote.symbol}`}>
+      <label className="nx-field">
+        <span className="nx-label">You pay</span>
+        <span className="nx-row"><input className="nx-amount" type="text" inputMode="decimal" placeholder="0" value={amount} maxLength={40} disabled={locked} onChange={(e) => { setAmount(e.target.value); reset(); }} />{chip(tin, "pay")}</span>
+        <span className="nx-sub"><span>{worth(pay, tin) || "$0"}</span>{bal !== null && <button type="button" className="nx-max" disabled={locked} onClick={(e) => { e.preventDefault(); useMax(); }}>Balance {fmt(bal, tin)} · Max</button>}</span>
       </label>
-      <div className="sw-field">
-        <span>You receive about</span>
-        <span className="sw-in out"><output>{est ? fmt(est.out, tout) : "–"}</output><b>{tout.symbol}</b></span>
+      <button type="button" className="nx-flip" disabled={locked} onClick={flip} aria-label="Switch the two tokens"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M5 2.5v10M5 12.5 2.5 10M5 12.5 7.5 10M11 13.500v-10M11 3.500 8.500 6M11 3.500 13.500 6" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
+      <div className="nx-field">
+        <span className="nx-label">You receive</span>
+        <span className="nx-row"><output className="nx-amount">{est ? fmt(est.out, tout) : "0"}</output>{chip(tout, "receive")}</span>
+        <span className="nx-sub"><span>{worth(est ? est.out : null, tout) || "$0"}</span>{est && !plan && <span>At least {fmt(minOf(est.out), tout)} {tout.symbol}</span>}</span>
       </div>
       <div className="sw-row">
         <span>Price room</span>
-        <div className="al-seg">{SLIPPAGE.map((s, i) => <button key={s.label} type="button" aria-pressed={slip === i} disabled={locked} onClick={() => { setSlip(i); reset(); }}>{s.label}</button>)}</div>
+        <div className="al-seg">{SLIPPAGE.map((x, i) => <button key={x.label} type="button" aria-pressed={slip === i} disabled={locked} onClick={() => { setSlip(i); reset(); }}>{x.label}</button>)}</div>
       </div>
-      {est && !plan && <p className="sw-note">At least {fmt(minOf(est.out), tout)} {tout.symbol}, or the swap is cancelled by the chain.</p>}
-      {!plan && <button type="button" className={`t-btn al-go ${side}`} disabled={busy || parse() === null} onClick={prepare}>{busy ? "Checking…" : `${side === "buy" ? "Buy" : "Sell"} ${base.symbol}`}</button>}
+      {!plan && <button type="button" className="t-btn nx-cta" disabled={busy || pay === null} onClick={prepare}>{busy ? "Checking…" : pay === null ? "Enter an amount" : `Swap ${tin.symbol} for ${tout.symbol}`}</button>}
       {plan && (
         <div className="al-plan">
           <dl>
@@ -139,14 +186,17 @@ export function SwapPanel({ poolId, poolKey, base: baseIn, quote: quoteIn, proto
             {swapFee() && <div><dt>Platform fee</dt><dd>{SWAP_FEE_BIPS / 100}%, already taken off the amounts above</dd></div>}
             <div><dt>Wallet</dt><dd>{short(plan.from)}</dd></div>
           </dl>
-          <ol>{plan.steps.map((s, i) => <li key={i} className={i < done ? "ok" : i === done ? "now" : ""}>{s.label}</li>)}</ol>
+          <ol>{plan.steps.map((x, i) => <li key={i} className={i < done ? "ok" : i === done ? "now" : ""}>{x.label}</li>)}</ol>
           {finished
             ? <p className="al-done" role="status">Swap done. <a href={`${EXPLORER}/tx/${hash}`} target="_blank" rel="noreferrer">View transaction</a> · <button type="button" className="sw-link" onClick={() => { setAmount(""); setEst(null); reset(); }}>New swap</button></p>
-            : <button type="button" className={`t-btn al-go ${side}`} disabled={busy} onClick={next}>{busy ? "Working…" : `Step ${done + 1} of ${plan.steps.length}: confirm in wallet`}</button>}
+            : <button type="button" className="t-btn nx-cta" disabled={busy} onClick={next}>{busy ? "Working…" : `Step ${done + 1} of ${plan.steps.length}: confirm in wallet`}</button>}
         </div>
       )}
       <p className="cw-msg" role="status">{msg}</p>
-      <p className="sw-foot">Swaps go through Uniswap&apos;s Universal Router from your own wallet. HYLQ never holds your tokens.</p>
+      <div className="nx-rate">
+        <span>{rate !== null ? <>1 {tin.symbol} = <b>{rate.toLocaleString("en-US", { maximumSignificantDigits: 6 })}</b> {tout.symbol}</> : `Uniswap ${protocol} · from your own wallet`}</span>
+        {swapFee() && <span className="nx-chip" title="Platform fee, already inside the quote">{SWAP_FEE_BIPS / 100}%</span>}
+      </div>
     </section>
   );
 }

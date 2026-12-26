@@ -17,7 +17,7 @@ const HYLQ_POOL = "0x0db7e0f143e646af6711173d3f2343f8634b0f4054b0fd5bbb9598d9085
 const FEED_POOL = "0xb3032695ffb0a66e6342876dd2386835471466cb2bb70f341947d98a69e265cc"; // HYPE/USDC 0.3%, the reference pool
 
 const GO = [
-  { id: "trade", href: "/terminal/pools", title: "Trade", text: "Buy or sell any token in its pool, with a live quote before you sign.", note: "All pools", icon: "M7 7h11l-3-3M17 17H6l3 3" },
+  { id: "trade", href: "/terminal/swap", title: "Swap", text: "Buy or sell any token in its pool, with a live quote before you sign.", note: "Open swap", icon: "M7 7h11l-3-3M17 17H6l3 3" },
   { id: "liquidity", href: "/terminal/pools?sort=tvl", title: "Add liquidity", text: "Pick a pool and a price range, then earn the swap fees it collects.", note: "Largest pools", icon: "M12 3c3.5 4 6 7 6 10a6 6 0 0 1-12 0c0-3 2.500-6 6-10z" },
   { id: "vaults", href: "/terminal/vaults", title: "Vaults", text: "Deposit once. The vault holds the position and puts fees back in.", note: "Vaults", icon: "M4 6h16v12H4zM12 10v4M9 12h6" },
   { id: "portfolio", href: "/terminal/positions", title: "Portfolio", text: "Your tokens, positions and uncollected fees on one page.", note: "Connect a wallet", icon: "M4 19V9m5 10V5m5 14v-7m5 7V8" },
@@ -158,8 +158,8 @@ export default async function Home() {
           <div className="mx-head reveal"><h2>Every token, out in the open.</h2><p>The most traded tokens on Elysium in the last 24 hours, with the price worked out from their deepest pool.</p></div>
           <div className="mx-grid3">
             {cards.map((t, i) => (
-              <a key={t.address} href={`/terminal/tokens/${t.address}/trade`} className="mx-tcard reveal" style={{ transitionDelay: `${(i % 3) * 70}ms` }}>
-                <div className="mx-tcard-top"><TokenIcon address={t.address} symbol={t.symbol} size={44} /><div><b>{sym(t.symbol)}</b><span>{(t.name || "").slice(0, 28) || "Token"}</span></div><i>Trade</i></div>
+              <a key={t.address} href={`/terminal/tokens/${t.address}/trade?to=add`} className="mx-tcard reveal" style={{ transitionDelay: `${(i % 3) * 70}ms` }}>
+                <div className="mx-tcard-top"><TokenIcon address={t.address} symbol={t.symbol} size={44} /><div><b>{sym(t.symbol)}</b><span>{(t.name || "").slice(0, 28) || "Token"}</span></div><i>Add liquidity</i></div>
                 <div className="mx-tcard-price">{t.priceUsd !== null ? usd(t.priceUsd) : "No price"}</div>
                 <dl><div><dt>Volume 24h</dt><dd>{usd(t.volumeUsd24h, { compact: true })}</dd></div><div><dt>Liquidity</dt><dd>{usd(t.tvlRefUsd, { compact: true })}</dd></div><div><dt>Pools</dt><dd>{t.pools.toLocaleString("en-US")}</dd></div></dl>
               </a>

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export interface LiquidityBar {
   from: number;
@@ -17,6 +17,14 @@ const compact = (v: number) =>
 /** Liquidity by price band. One series; the band holding the current price is outlined and labelled. */
 export function LiquidityChart({ bars, usd, unit }: { bars: LiquidityBar[]; usd: boolean; unit: string }) {
   const [active, setActive] = useState<number | null>(null);
+  const [range, setRange] = useState<{ min: number; max: number } | null>(null);
+  useEffect(() => {
+    const on = (e: Event) => setRange((e as CustomEvent).detail ?? null);
+    window.addEventListener("hylq:range", on);
+    return () => window.removeEventListener("hylq:range", on);
+  }, []);
+  // Bands inside the range chosen in the add-liquidity card stay bright; the rest step back.
+  const inside = (b: LiquidityBar) => !range || (Math.max(b.from, b.to) > range.min && Math.min(b.from, b.to) < range.max);
   const max = Math.max(...bars.map((b) => b.value), 0);
   if (!bars.length || max <= 0) return <p className="t-empty">No open liquidity near the current price.</p>;
   const iw = W - PAD.l - PAD.r, ih = H - PAD.t - PAD.b, band = iw / bars.length, bw = Math.max(1, band - 2);
@@ -42,7 +50,7 @@ export function LiquidityChart({ bars, usd, unit }: { bars: LiquidityBar[]; usd:
           const h = (b.value / max) * ih;
           if (h <= 0) return null;
           const x = PAD.l + band * i + (band - bw) / 2, top = PAD.t + ih - h, r = Math.min(3, bw / 2, h);
-          return <path key={i} fill="#00F5B8" className="t-chart-bar" style={{ "--i": i / bars.length } as React.CSSProperties} opacity={active === null ? (b.current ? 1 : 0.55) : active === i ? 1 : 0.35}
+          return <path key={i} fill="#00F5B8" className="t-chart-bar" style={{ "--i": i / bars.length } as React.CSSProperties} opacity={active === null ? (range ? (inside(b) ? 0.95 : 0.22) : b.current ? 1 : 0.55) : active === i ? 1 : 0.35}
             d={`M${x},${PAD.t + ih}V${top + r}Q${x},${top} ${x + r},${top}H${x + bw - r}Q${x + bw},${top} ${x + bw},${top + r}V${PAD.t + ih}Z`} />;
         })}
         {cur >= 0 && (
@@ -55,7 +63,7 @@ export function LiquidityChart({ bars, usd, unit }: { bars: LiquidityBar[]; usd:
         <text x={W - PAD.r} y={H - 6} fontSize="11" fill="#8A9AA5" textAnchor="end">{compact(bars[bars.length - 1].to)} {unit}</text>
       </svg>
       <figcaption className="t-chart-tip" aria-live="polite">
-        {a ? <><strong>{fmt(a.value)}</strong> · between {compact(a.from)} and {compact(a.to)} {unit}</> : <>Hover a band for its price range and value</>}
+        {a ? <><strong>{fmt(a.value)}</strong> · between {compact(a.from)} and {compact(a.to)} {unit}</> : range ? <>Bright bands sit inside your range, {compact(range.min)} to {compact(range.max)}</> : <>Hover a band for its price range and value</>}
       </figcaption>
     </figure>
   );
