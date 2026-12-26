@@ -14,7 +14,7 @@ const CATALOG = [
 ];
 
 /** Opens a wallet picker. Connecting only reads the address; nothing is signed or sent. */
-export function ConnectWallet({ compact = false }: { compact?: boolean }) {
+export function ConnectWallet({ compact = false, after }: { compact?: boolean; after?: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [wallets, setWallets] = useState<Announced[]>([]);
@@ -36,7 +36,8 @@ export function ConnectWallet({ compact = false }: { compact?: boolean }) {
       const a = accounts?.[0]?.toLowerCase();
       if (!a) { setMsg("The wallet did not share an address."); return; }
       remember(rdns, a);
-      window.location.href = `/terminal/positions?owner=${a}`;
+      // On the airdrop page the visitor came to register, so connecting from the header keeps them there.
+      window.location.href = after ?? (window.location.pathname === "/terminal/airdrop" ? "/terminal/airdrop" : `/terminal/positions?owner=${a}`);
     } catch { setMsg("The wallet request was cancelled."); }
     finally { setBusy(null); }
   }

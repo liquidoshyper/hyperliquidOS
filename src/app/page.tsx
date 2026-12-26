@@ -25,7 +25,7 @@ const GO = [
   { id: "hylq", href: `/terminal/pools/${HYLQ_POOL}`, title: "$HYLQ", text: "The HYPE/HYLQ pool on Uniswap v4: price, depth and every swap.", note: "Open the pool", icon: "", token: true },
 ];
 
-const NAV: [string, string][] = [["Markets", "/terminal"], ["Pools", "/terminal/pools"], ["Tokens", "/terminal/tokens"], ["Portfolio", "/terminal/positions"], ["Vaults", "/terminal/vaults"], ["Rewards", "/terminal/rewards"]];
+const NAV: [string, string][] = [["Markets", "/terminal"], ["Pools", "/terminal/pools"], ["Tokens", "/terminal/tokens"], ["Portfolio", "/terminal/positions"], ["Vaults", "/terminal/vaults"], ["Rewards", "/terminal/rewards"], ["Airdrop", "/terminal/airdrop"]];
 
 const VENUES: { name: string; icon: string }[] = [
   { name: "Hyperliquid", icon: "hype.svg" }, { name: "Kinetiq", icon: "elysium.png" }, { name: "Elysium", icon: "elysium.png" },
