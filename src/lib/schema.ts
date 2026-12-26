@@ -40,4 +40,18 @@ CREATE TABLE IF NOT EXISTS token_logo_cache (
   bytes      bytea NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- Wallets that whitelist members register for the airdrop. The whitelist itself is never changed:
+-- each row points at a member. 'registered' is the member's wallet; 'conflict' records a later
+-- attempt to register a different wallet for the same member, kept for review.
+CREATE TABLE IF NOT EXISTS airdrop_wallets (
+  id         BIGSERIAL PRIMARY KEY,
+  member_id  BIGINT NOT NULL REFERENCES whitelist_members(id),
+  address    TEXT NOT NULL,
+  status     TEXT NOT NULL CHECK (status IN ('registered', 'conflict')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (member_id, address)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS airdrop_wallets_member_idx ON airdrop_wallets (member_id) WHERE status = 'registered';
+CREATE UNIQUE INDEX IF NOT EXISTS airdrop_wallets_address_idx ON airdrop_wallets (address) WHERE status = 'registered';
 `;
