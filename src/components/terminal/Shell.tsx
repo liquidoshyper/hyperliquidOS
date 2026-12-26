@@ -24,7 +24,7 @@ const Icon = ({ d }: { d: string }) => (
 
 const MAIN = [
   { href: "/terminal", label: "Markets" },
-  { href: "/terminal/swap", label: "Trade" },
+  { href: "/terminal/swap", label: "Swap" },
   { href: "/terminal/pools", label: "Pools" },
   { href: "/terminal/vaults", label: "Vaults" },
   { href: "/terminal/positions", label: "Portfolio" },

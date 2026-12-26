@@ -92,7 +92,7 @@ export default async function PositionsPage({ searchParams }: { searchParams: Pr
                           <td className="r">{a.balance === null ? "–" : num(a.balance, 6)}</td>
                           <td className="r">{a.priceUsd === null ? "–" : usd(a.priceUsd, { compact: false })}</td>
                           <BarCell value={a.valueUsd} max={maxValue}>{usd(a.valueUsd)}</BarCell>
-                          <td className="r">{a.hasPool && <span className="pf-acts"><a className="t-trade" href={`/terminal/tokens/${a.address}/trade`}>Trade</a><a className="t-trade" href={`/terminal/tokens/${a.address}/trade?to=add`}>Add liquidity</a><a className="t-trade ghost" href={`/terminal/pools?token=${a.address}`}>Pools</a></span>}</td>
+                          <td className="r">{a.hasPool && <span className="pf-acts"><a className="t-trade" href={`/terminal/tokens/${a.address}/trade`}>Swap</a><a className="t-trade" href={`/terminal/tokens/${a.address}/trade?to=add`}>Add liquidity</a><a className="t-trade ghost" href={`/terminal/pools?token=${a.address}`}>Pools</a></span>}</td>
                         </tr>
                       ))}
                     </tbody>

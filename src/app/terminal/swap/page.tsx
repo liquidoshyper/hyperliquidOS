@@ -7,7 +7,7 @@ import { feeLabel, REFERENCE_TOKENS, short } from "@/lib/terminal/format";
 import { DEFAULT_VAULT_POOL } from "@/lib/terminal/vault-shared";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Trade · HYLQ Terminal" };
+export const metadata = { title: "Swap · HYLQ Terminal" };
 
 export default async function SwapPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
@@ -34,7 +34,7 @@ export default async function SwapPage({ searchParams }: { searchParams: Promise
       ) : <p className="t-empty">Trading is not available for this pool right now.</p>}
       <p className="nx-via">Through the <a href={`/terminal/pools/${p.poolId}`}>{base.symbol || short(base.address)}/{quote.symbol || short(quote.address)} {feeLabel(p.fee)} pool</a> on Uniswap {p.protocol}. Your wallet signs every step.</p>
       <section className="t-section nx-wide">
-        <div className="t-section-head"><h2>Most traded today</h2><a href="/terminal/pools?sort=volume">All pools</a></div>
+        <div className="t-section-head"><h2>Most swapped today</h2><a href="/terminal/pools?sort=volume">All pools</a></div>
         <PoolTable rows={top.rows} empty="No swaps in the last 24 hours yet." />
       </section>
     </div>

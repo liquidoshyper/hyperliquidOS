@@ -1035,7 +1035,7 @@ button.nx-token { cursor: pointer; } button.nx-token:hover { border-color: rgba(
 .tp-list { list-style: none; margin: 0; padding: 0; max-height: min(52vh, 420px); overflow-y: auto; display: grid; gap: 2px; }
 .tp-list button { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 10px; border: 0; border-radius: 14px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .tp-list button:hover { background: rgba(255,255,255,.06); } .tp-list button:disabled { opacity: .6; cursor: default; }
-.tp-list span { flex: 1; min-width: 0; display: grid; } .tp-list b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tp-list em { font-style: normal; font-size: 12.5px; color: var(--subtle); }
+.tp-list button > span:not(.t-icon) { flex: 1; min-width: 0; display: grid; } .tp-list b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tp-list em { font-style: normal; font-size: 12.5px; color: var(--subtle); }
 .tp-list i { font-style: normal; font-size: 13.5px; color: var(--muted); font-variant-numeric: tabular-nums; } .tp-none { padding: 18px 10px; color: var(--muted); font-size: 14px; }
 
 /* two columns: content left, action card right */
@@ -1122,3 +1122,10 @@ button.nx-token { cursor: pointer; } button.nx-token:hover { border-color: rgba(
 .nx-chain-logo { position: relative; display: inline-flex; width: 20px; height: 20px; flex: none; } .nx-chain-logo img { width: 20px; height: 20px; border-radius: 50%; display: block; }
 .nx-chain .nx-chain-logo i { position: absolute; right: -2px; bottom: -2px; width: 7px; height: 7px; border: 1.5px solid #0B0F11; box-sizing: content-box; }
 @media (max-width: 860px) { .nx-chain .nx-chain-logo i { width: 7px; height: 7px; } .nx-chain-logo, .nx-chain-logo img { width: 22px; height: 22px; } }
+/* A token logo keeps its own box whatever list or row it sits in. */
+.t-icon-wrap { flex: none !important; display: inline-block !important; max-width: none; } img.t-icon { flex: none !important; object-fit: cover; }
+.nx-center > dialog.cw, dialog.cw.tp { max-width: min(440px, calc(100vw - 24px)); width: 100%; min-width: 0; margin: auto; box-sizing: border-box; }
+/* One background level on every Terminal page. */
+.sh.nx::after, .sh.nx[data-dim]::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: rgba(4,8,10,.56); }
+/* Row animations must not let a wide table widen the page on phones. */
+.t-table-wrap { position: relative; }
