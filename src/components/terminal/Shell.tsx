@@ -80,7 +80,7 @@ export function Shell({ status, ticker = [], children }: { status: Status; ticke
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.4" /><path d="M10.5 10.5 14 14" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
           <input id="sh-q" name="q" type="search" placeholder="Symbol, address, pool id" maxLength={80} autoComplete="off" />
         </form>
-        <span className={`nx-chain ${state}`} role="status" title={status.block !== null ? `Indexed to block ${status.block.toLocaleString("en-US")}` : undefined}><i aria-hidden="true" />Elysium<em> · {stateText}</em></span>
+        <span className={`nx-chain ${state}`} role="status" title={status.block !== null ? `Indexed to block ${status.block.toLocaleString("en-US")}` : undefined}><span className="nx-chain-logo" aria-hidden="true">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/icons/elysium.png" alt="" width={20} height={20} /><i /></span>Elysium<em> · {stateText}</em></span>
         <span className="nx-wallet"><ConnectWallet /></span>
         <button type="button" className="nx-burger" aria-expanded={open} aria-controls="nx-nav" aria-label={open ? "Close the menu" : "Open the menu"} onClick={() => setOpen((v) => !v)}>
           <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d={open ? "M3.5 3.5l9 9M12.5 3.5l-9 9" : "M2.5 4.5h11M2.5 8h11M2.5 11.5h11"} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
