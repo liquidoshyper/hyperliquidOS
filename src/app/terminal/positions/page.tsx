@@ -36,12 +36,25 @@ export default async function PositionsPage({ searchParams }: { searchParams: Pr
     <>
       <div className="t-headrow"><h1 className="t-h1">Portfolio <span className="t-badge">beta</span></h1>{result && <AutoRefresh seconds={30} />}</div>
       <p className="t-lead">Tokens and Uniswap v4 and v3 liquidity positions held by a wallet on Elysium.{COLLECT_ENABLED ? " Viewing is read-only; collecting fees or removing liquidity asks your wallet to confirm a transaction." : " Read-only: this page never asks for a signature or sends a transaction."}</p>
-      <form className="t-owner" action="/terminal/positions" method="get">
+      {!owner ? (
+        <div className="nx-card nx-emptywallet">
+          <h2>Connect a wallet to see your portfolio</h2>
+          <p>Your balances, liquidity positions, uncollected fees and fee APR all appear here once a wallet is connected.</p>
+          <ConnectWallet />
+          <form className="t-owner" action="/terminal/positions" method="get">
+            <label className="sr" htmlFor="owner">Wallet address</label>
+            <input id="owner" name="owner" type="text" inputMode="text" placeholder="Or paste any 0x… wallet address" maxLength={42} spellCheck={false} autoComplete="off" />
+            <button type="submit" className="t-btn ghost">Show wallet</button>
+          </form>
+        </div>
+      ) : (
+        <form className="t-owner" action="/terminal/positions" method="get">
         <label className="sr" htmlFor="owner">Wallet address</label>
         <input id="owner" name="owner" type="text" inputMode="text" placeholder="0x… wallet address" defaultValue={owner} maxLength={42} spellCheck={false} autoComplete="off" />
-        <button type="submit" className="t-btn">Show wallet</button>
+        <button type="submit" className="t-btn ghost">Show wallet</button>
         <ConnectWallet compact />
-      </form>
+        </form>
+      )}
       {owner && !valid && <p className="t-note">That is not a wallet address. It should start with 0x and have 40 more characters.</p>}
       {result && (
         <>

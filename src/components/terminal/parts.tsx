@@ -47,7 +47,7 @@ export function PoolTable({ rows, empty, start = 1 }: { rows: PoolRow[]; empty: 
               <td className="r">{p.feesUsd24h > 0 && p.tvlUsd !== null && p.tvlUsd >= 1000 ? <span className="pf-aprv">{apr((p.feesUsd24h * 365) / p.tvlUsd)}</span> : "–"}</td>
               <BarCell value={p.swaps24h} max={maxSwaps}>{p.swaps24h.toLocaleString("en-US")}</BarCell>
               <td className="r">{ago(p.createdAt)}</td>
-              <td className="r"><a className="t-trade" href={`/terminal/pools/${p.poolId}#trade`}>Trade</a></td>
+              <td className="r"><a className="t-trade" href={`/terminal/swap?pool=${p.poolId}`}>Trade</a></td>
             </tr>
           ))}
         </tbody>

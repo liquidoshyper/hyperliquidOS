@@ -1,6 +1,7 @@
 import { AutoRefresh } from "@/components/terminal/AutoRefresh";
-import { Pager, PoolTable, Tabs } from "@/components/terminal/parts";
-import { getToken, listPools, type PoolSort } from "@/lib/terminal/data";
+import { Pager, PoolTable, Tabs, Tile } from "@/components/terminal/parts";
+import { getOverview, getToken, listPools, type PoolSort } from "@/lib/terminal/data";
+import { usd } from "@/lib/terminal/format";
 
 export const dynamic = "force-dynamic";
 
@@ -20,11 +21,19 @@ export default async function PoolsPage({ searchParams }: { searchParams: Promis
   const q = one(sp.q).trim().slice(0, 80);
   const token = one(sp.token).trim().toLowerCase();
   const page = Math.max(1, Math.min(400, parseInt(one(sp.page), 10) || 1));
-  const [{ rows, hasMore }, tokenInfo] = await Promise.all([listPools({ sort: sort.key, protocol: protocol || undefined, q, token, page }), token ? getToken(token) : null]);
+  const [{ rows, hasMore }, tokenInfo, o] = await Promise.all([listPools({ sort: sort.key, protocol: protocol || undefined, q, token, page }), token ? getToken(token) : null, getOverview().catch(() => null)]);
   const qs = (s: string, pr: string) => `/terminal/pools?${new URLSearchParams({ sort: s, ...(pr ? { protocol: pr } : {}), ...(q ? { q } : {}), ...(token ? { token } : {}) })}`;
   return (
     <>
-      <div className="t-headrow"><h1 className="t-h1">Pools</h1><AutoRefresh /></div>
+      {o && (
+        <div className="t-tiles nx-bar">
+          <Tile label="TVL" value={usd(o.tvlRefUsd)} note="Reference side of all pools" />
+          <Tile label="Volume, 24h" value={usd(o.volumeUsd24h)} note={`${o.swaps24h.toLocaleString("en-US")} swaps`} />
+          <Tile label="LP fees, 24h" value={usd(o.feesUsd24h)} note="Paid to liquidity providers" />
+          <Tile label="Pools" value={o.pools.toLocaleString("en-US")} note={`${o.tokens.toLocaleString("en-US")} tokens`} />
+        </div>
+      )}
+      <div className="t-headrow"><h1 className="t-h1 nx-explore">Explore</h1><AutoRefresh /></div>
       {q && <p className="t-lead">Results for &ldquo;{q}&rdquo;. <a href="/terminal/pools">Clear</a></p>}
       {token && <p className="t-lead">Pools trading {tokenInfo?.symbol || "this token"} <span className="t-addr">{token}</span>. <a href="/terminal/pools">Clear</a></p>}
       {!q && !token && <p className="t-lead">{sort.lead}</p>}
