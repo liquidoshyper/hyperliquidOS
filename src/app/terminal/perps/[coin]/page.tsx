@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { HourChart } from "@/components/terminal/HourChart";
+import { PerpChart } from "@/components/terminal/PerpChart";
 import { PerpTicket } from "@/components/terminal/PerpTicket";
 import { Tile } from "@/components/terminal/parts";
 import { getPerp } from "@/lib/terminal/perps";
@@ -18,7 +18,7 @@ export default async function PerpPage({ params }: { params: Promise<{ coin: str
   if (!/^[A-Za-z0-9:@._-]{1,24}$/.test(coin)) notFound();
   const d = await getPerp(coin);
   if (!d) notFound();
-  const { market: m, bids, asks, candles, onChain } = d;
+  const { market: m, bids, asks, onChain } = d;
   const ch = m.mark !== null && m.prevDay ? m.mark / m.prevDay - 1 : null;
   const top = Math.max(1e-12, ...bids.map((l) => l.sz), ...asks.map((l) => l.sz));
   const row = (l: { px: number; sz: number }, side: "bid" | "ask") => (
@@ -33,11 +33,11 @@ export default async function PerpPage({ params }: { params: Promise<{ coin: str
         <Tile label="Open interest" value={`${usd(m.openInterestUsd, true)}`} note={`Volume 24h ${usd(m.volumeUsd24h, true)}`} />
         <Tile label="Max leverage" value={`${m.maxLeverage}x`} note={`${m.isolatedOnly ? "Isolated margin only" : "Set by Hyperliquid"}`} />
       </div>
-      <div className="nx-split">
+      <div className="nx-split pp-split">
         <div className="nx-main">
           <section className="nx-card nx-chartcard">
             <div className="nx-pairhead"><h1>{m.name}-USD <span className="t-badge">Testnet</span></h1><div className="nx-px"><b>{usd(m.mark)}</b><span className={ch !== null && ch < 0 ? "pp-down" : "pp-up"}>{pct(ch)}</span></div></div>
-            {candles.length > 1 ? <HourChart points={candles} kind="line" format="usd" label={`${m.name} price in USD, hourly`} /> : <p className="t-empty">No hourly prices for this market yet.</p>}
+            <PerpChart coin={m.name} szDecimals={m.szDecimals} />
           </section>
           <section className="nx-card pp-chain">
             <h2>Read on Elysium</h2>
