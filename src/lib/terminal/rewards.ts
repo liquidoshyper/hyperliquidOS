@@ -11,6 +11,8 @@ import { getSqrtPriceAtTick } from "./tickmath";
  */
 export const REWARD_POOL = "0x0db7e0f143e646af6711173d3f2343f8634b0f4054b0fd5bbb9598d9085b3d60";
 export const SEASON_START = "2026-12-22T00:00:00Z";
+/** Season 1 closed here (Rizky, 28 Dec 2026). Hours after it earn nothing; points up to it stay. */
+export const SEASON_END = "2026-12-28T09:00:00Z";
 export const POINTS_PER_USD_DAY = 1;
 const POSITION_MANAGER = "0x1d1c51b9d07fd27d36412a2b66cc23d19eb3e518";
 const NATIVE = "0x0000000000000000000000000000000000000000";
@@ -54,7 +56,7 @@ export async function getPoints(): Promise<Points> {
   const ownerOf = new Map(owners.map((o) => [o.token_id, o.owner]));
 
   // Hour grid of the season so far; a tick is carried forward through hours without swaps.
-  const end = Math.floor(Date.now() / 3_600_000) * 3_600_000;
+  const end = Math.min(Math.floor(Date.now() / 3_600_000) * 3_600_000, new Date(SEASON_END).getTime());
   const grid: number[] = [];
   for (let g = start.getTime() + 3_600_000; g <= end; g += 3_600_000) grid.push(g);
   const carry = (rows: { hour: Date; close_tick: number }[]) => {
