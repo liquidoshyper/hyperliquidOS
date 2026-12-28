@@ -1,3 +1,4 @@
+import { RETIRED_HYLQ, holdsRetired } from "./tokenomics";
 import "server-only";
 import { db } from "@/lib/db";
 import { REFERENCE_TOKENS } from "./format";
@@ -188,7 +189,9 @@ export function listPools(query: PoolQuery = {}): Promise<{ rows: PoolRow[]; has
         ${sort === "trending" ? sql`AND s.swaps_24h > 0` : sql``}
       ORDER BY ${order}
       LIMIT ${pageSize + 1} OFFSET ${(page - 1) * pageSize}`;
-    return { rows: rows.slice(0, pageSize).map(toPool), hasMore: rows.length > pageSize };
+    // The retired HYLQ token is left out of lists. A search for its address or its pool id still finds it, so holders can exit.
+    const asked = HEX40.test(token) || HEX64.test(q) || HEX40.test(q);
+    return { rows: rows.slice(0, pageSize).filter((r) => asked || !holdsRetired(String(r.currency0), String(r.currency1))).map(toPool), hasMore: rows.length > pageSize };
   });
 }
 
@@ -349,7 +352,7 @@ export function listTokens(query: { sort?: TokenSort; page?: number; pageSize?: 
         ORDER BY ${sort === "volume" ? sql`s.volume_usd_24h DESC, s.tvl_ref_usd DESC` : sql`s.tvl_ref_usd DESC, s.volume_usd_24h DESC`} ${page_}`;
     }
     return {
-      rows: rows.slice(0, pageSize).map((r) => ({
+      rows: rows.slice(0, pageSize).filter((r) => String(r.token).toLowerCase() !== RETIRED_HYLQ).map((r) => ({
         address: r.token, symbol: r.symbol, name: r.name, decimals: r.decimals,
         priceUsd: r.price ?? null, pools: r.pools, tvlRefUsd: r.tvl, volumeUsd24h: r.vol, swaps24h: r.swaps ?? 0,
       })),

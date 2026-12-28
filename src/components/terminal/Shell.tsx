@@ -33,6 +33,7 @@ const MORE = [
   { href: "/terminal/tokens", label: "Tokens", icon: I.tokens },
   { href: "/terminal/optimizer", label: "Optimizer", icon: I.opt },
   { href: "/terminal/intelligence", label: "Intelligence", icon: I.intel },
+  { href: "/terminal/tokenomics", label: "Tokenomics", icon: I.tokens },
   { href: "/terminal/rewards", label: "Rewards", icon: I.reward },
   { href: "/terminal/airdrop", label: "Airdrop", icon: I.reward },
   { href: "/terminal/api", label: "API", icon: I.api },
