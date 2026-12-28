@@ -1,0 +1,72 @@
+"use client";
+import { useEffect, useState } from "react";
+
+type Quote = { instrument: string; expiry: number; days: number; strike: number; strikePct: number; askUsd: number; size: number; premiumUsd: number; premiumPct: number; delta: number | null };
+type Answer = { ok: true; currency: string; listed: boolean; spot: number | null; exposureUsd: number; quotes: Quote[] } | { ok: false; error: string };
+
+const money = (v: number) => "$" + v.toLocaleString("en-US", { maximumFractionDigits: v >= 100 ? 0 : 2, minimumFractionDigits: v >= 100 ? 0 : 2 });
+const pct = (v: number) => (v * 100).toLocaleString("en-US", { maximumFractionDigits: 2 }) + "%";
+const day = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+
+/**
+ * Preview: what a protective put on Hypercall would cost for the volatile side of an LP position.
+ * Read only. HYPE is asked for first; until Hypercall lists it the same dollar exposure is priced on BTC or ETH.
+ */
+export function HedgeQuote({ asset, exposureUsd }: { asset: "HYPE" | "BTC" | "ETH"; exposureUsd: number }) {
+  const [open, setOpen] = useState(false);
+  const [currency, setCurrency] = useState<"HYPE" | "BTC" | "ETH">(asset);
+  const [hypeListed, setHypeListed] = useState<boolean | null>(null);
+  const [data, setData] = useState<Answer | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    setData(null);
+    fetch(`/api/terminal/hedge?currency=${currency}&exposure=${exposureUsd.toFixed(2)}`)
+      .then((r) => r.json() as Promise<Answer>)
+      .then((a) => {
+        if (!live) return;
+        if (currency === "HYPE") {
+          const has = a.ok && a.quotes.length > 0;
+          setHypeListed(has);
+          if (!has) { setCurrency("BTC"); return; }
+        }
+        setData(a);
+      })
+      .catch(() => live && setData({ ok: false, error: "Hypercall did not answer. Try again in a moment." }));
+    return () => { live = false; };
+  }, [open, currency, exposureUsd]);
+
+  if (!open) return <button type="button" className="t-btn ghost hq-open" onClick={() => setOpen(true)}>Hedge quote</button>;
+  const example = currency !== asset;
+  return (
+    <div className="hq" role="group" aria-label="Hedge quote from Hypercall">
+      <div className="hq-head">
+        <b>Hedge quote</b><span className="t-badge">preview</span>
+        <button type="button" className="hq-x" onClick={() => setOpen(false)} aria-label="Close hedge quote">×</button>
+      </div>
+      <p className="hq-lead">Cost of a put option on Hypercall that pays out if the price falls, sized to the {money(exposureUsd)} of {asset} this position holds now.</p>
+      {hypeListed === false && (
+        <p className="hq-note">Hypercall does not list HYPE options yet. The table prices the same dollar amount on
+          {" "}{(["BTC", "ETH"] as const).map((c) => <button key={c} type="button" className={`hq-tab${currency === c ? " on" : ""}`} onClick={() => setCurrency(c)}>{c}</button>)} as an example of the view.</p>
+      )}
+      {data === null ? <p className="hq-wait">Reading quotes…</p> : !data.ok ? <p className="hq-wait">{data.error}</p> : data.quotes.length === 0 ? <p className="hq-wait">No put is quoted for {data.currency} right now.</p> : (
+        <>
+          <div className="hq-spot">{data.currency} at {money(data.spot ?? 0)}{example ? " · example underlying" : ""}</div>
+          <div className="hq-grid" role="table" aria-label={`Put quotes on ${data.currency}`}>
+            <div className="hq-row hq-h" role="row"><span role="columnheader">Expires</span><span role="columnheader">Pays below</span><span role="columnheader" className="r">Cost</span><span role="columnheader" className="r">Of exposure</span></div>
+            {data.quotes.map((q) => (
+              <div className="hq-row" role="row" key={q.instrument} title={q.instrument}>
+                <span role="cell">{day(q.expiry)}<i> {q.days}d</i></span>
+                <span role="cell">{money(q.strike)}<i> {pct(q.strikePct - 1)}</i></span>
+                <span role="cell" className="r">{money(q.premiumUsd)}</span>
+                <span role="cell" className="r">{pct(q.premiumPct)}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+      <p className="hq-foot">Indicative ask prices from <a href="https://hypercall.xyz" target="_blank" rel="noreferrer">Hypercall</a> on HyperEVM, refreshed every 30 seconds. Quote only: nothing is ordered from here. A position&apos;s exposure changes as the pool price moves.</p>
+    </div>
+  );
+}

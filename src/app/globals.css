@@ -1182,3 +1182,23 @@ button.nx-token { cursor: pointer; } button.nx-token:hover { border-color: rgba(
 @media (max-width: 720px) { .pc-plot { height: 360px; } }
 /* On phones the chart comes first on a perp market, then the ticket and the book. */
 @media (max-width: 1100px) { .pp-split .nx-aside { order: 0; } .pp-split .nx-main { display: contents; } .pp-split .nx-chartcard { order: -1; } .pp-split .pp-chain { order: 1; } }
+
+/* Hedge quote (preview) */
+.hq-open { margin-top: 8px; }
+.hq { margin-top: 10px; padding: 14px; border: 1px solid rgba(255,255,255,.1); border-radius: 14px; background: rgba(8,16,20,.72); text-align: left; max-width: 420px; margin-left: auto; white-space: normal; }
+.hq-head { display: flex; align-items: center; gap: 8px; }
+.hq-head b { font-size: 14px; }
+.hq-x { margin-left: auto; width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(255,255,255,.08); color: inherit; font-size: 16px; cursor: pointer; }
+.hq-lead, .hq-note, .hq-foot, .hq-wait { font-size: 12.5px; line-height: 1.5; color: rgba(248,250,252,.72); margin: 8px 0 0; }
+.hq-note { color: #E8C468; }
+.hq-foot { color: rgba(248,250,252,.5); }
+.hq-foot a { color: inherit; text-decoration: underline; }
+.hq-tab { margin: 0 2px; padding: 2px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.18); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.hq-tab.on { background: #F8FAFC; color: #06131A; border-color: #F8FAFC; }
+.hq-spot { margin-top: 10px; font-size: 12px; color: rgba(248,250,252,.6); }
+.hq-grid { margin-top: 6px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.hq-row { display: grid; grid-template-columns: 1.1fr 1.6fr 1fr 1fr; gap: 8px; padding: 7px 0; border-top: 1px solid rgba(255,255,255,.07); }
+.hq-row.hq-h { border-top: 0; padding: 4px 0; font-size: 11.5px; color: rgba(248,250,252,.55); }
+.hq-row i { font-style: normal; font-size: 11.5px; color: rgba(248,250,252,.5); }
+.hq-row .r { text-align: right; }
+@media (max-width: 700px) { .hq { max-width: none; width: calc(100vw - 72px); margin-left: 0; } }
