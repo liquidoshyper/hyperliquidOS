@@ -77,7 +77,7 @@ export default function TokenomicsPage() {
 
       <section className="nx-card tk-card" aria-labelledby="tk-ca">
         <h2 id="tk-ca">Contract address</h2>
-        {token ? <p className="tk-ca"><code>{token}</code><a className="t-btn" href={`/terminal/tokens/${token}/trade`}>Open HYLQ</a></p>
+        {token ? <p className="tk-ca"><code>{token}</code><a className="t-btn" href={`https://montramarkets.xyz/token/${token}`} target="_blank" rel="noreferrer">Open HYLQ</a></p>
           : <p className="tk-ca-wait">The new HYLQ token is not deployed yet. Its address will appear here first. Until it does, no token is the HYLQ described on this page.</p>}
       </section>
 
