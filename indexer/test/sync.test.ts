@@ -190,3 +190,38 @@ test('deep blocks use the timestamp carried by the log instead of fetching heade
   const times = [...store.events.values()].map((e) => e.blockTime).sort();
   assert.deepEqual(times, [47n, 48n, 49n, chain.blocks[398].timestamp].sort());
 });
+
+test('a failing RPC is not a reorg: nothing is rolled back', async () => {
+  const chain = new FakeChain();
+  chain.extend(35);
+  const i = initialize();
+  chain.addLog(3, 0, i.topics, i.data);
+  const store = new MemoryStore();
+  await runUntilSynced(chain, store);
+  const before = await store.getCheckpoint();
+
+  const down: ChainReader = {
+    getBlockNumber: () => chain.getBlockNumber(),
+    getBlock: () => Promise.reject(new Error('RPC Request failed.')),
+    getLogs: (a, b) => chain.getLogs(a, b),
+  };
+  for (let n = 0; n < 5; n++) await assert.rejects(syncStep(down, store, opts), /RPC Request failed/);
+  assert.deepEqual(await store.getCheckpoint(), before);
+  assert.equal(store.pools.size, 1);
+});
+
+test('a reorg deeper than the remembered blocks stops instead of wiping history', async () => {
+  const chain = new FakeChain();
+  chain.extend(35);
+  const i = initialize();
+  chain.addLog(3, 0, i.topics, i.data);
+  const store = new MemoryStore();
+  await runUntilSynced(chain, store);
+  const before = await store.getCheckpoint();
+
+  chain.truncate(-1);
+  chain.extend(40, 'b');
+  await assert.rejects(syncStep(chain, store, opts), /refusing to roll back to the start/);
+  assert.deepEqual(await store.getCheckpoint(), before);
+  assert.equal(store.pools.size, 1);
+});
