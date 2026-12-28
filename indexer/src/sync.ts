@@ -34,9 +34,14 @@ export async function syncStep(chain: ChainReader, store: Store, opts: SyncOptio
   const checkpoint = await store.getCheckpoint();
 
   if (checkpoint) {
-    const onChain = await chain.getBlock(checkpoint.blockNumber).catch(() => null);
-    if (!onChain || onChain.hash.toLowerCase() !== checkpoint.blockHash.toLowerCase()) {
+    // A failed read is not a reorg: it throws and the caller retries. Only a block the chain actually
+    // returned, with a different hash, starts a rollback.
+    const onChain = await chain.getBlock(checkpoint.blockNumber);
+    if (onChain.hash.toLowerCase() !== checkpoint.blockHash.toLowerCase()) {
       const ancestor = await findCommonAncestor(chain, store, checkpoint.blockNumber, opts.reorgDepth);
+      // Never undo the whole history on its own: with no remembered block left on the chain, stop and
+      // let a person look. (On 28 Dec 2026 a failing RPC was read as a reorg and emptied the tables.)
+      if (!ancestor) throw new Error(`reorg deeper than ${opts.reorgDepth} remembered blocks at ${checkpoint.blockNumber}; refusing to roll back to the start`);
       await store.rollbackTo(ancestor);
       return { status: 'rolled_back', checkpoint: ancestor, pools: 0, events: 0 };
     }
@@ -99,8 +104,8 @@ async function findCommonAncestor(
 ): Promise<Checkpoint | null> {
   const remembered = await store.getRecentBlocks(from, depth);
   for (const b of remembered) {
-    const onChain = await chain.getBlock(b.number).catch(() => null);
-    if (onChain && onChain.hash.toLowerCase() === b.hash.toLowerCase()) {
+    const onChain = await chain.getBlock(b.number);
+    if (onChain.hash.toLowerCase() === b.hash.toLowerCase()) {
       return { blockNumber: b.number, blockHash: b.hash };
     }
   }
