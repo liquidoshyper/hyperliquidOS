@@ -2,6 +2,7 @@ import "server-only";
 import { createPublicClient, http, parseAbi, type Abi } from "viem";
 import artifact from "./vault-artifact.json";
 import listed from "./vaults.json";
+import { holdsRetired } from "./tokenomics";
 import { getPool, type TokenRef } from "./data";
 import { fromRaw } from "./format";
 import { vaultFactory } from "./platform";
@@ -131,5 +132,6 @@ export async function listVaults(): Promise<VaultInfo[]> {
       for (const r of res) if (r.status === "success" && !addrs.includes(r.result.toLowerCase())) addrs.push(r.result.toLowerCase());
     } catch { /* the listed vaults still show */ }
   }
-  return (await Promise.all(addrs.map((a) => getVault(a)))).filter((v): v is VaultInfo => v !== null);
+  // Vaults on a pool of the retired HYLQ token are not listed; their own page still opens, so a depositor can withdraw.
+  return (await Promise.all(addrs.map((a) => getVault(a)))).filter((v): v is VaultInfo => v !== null && !holdsRetired(v.token0.address, v.token1.address));
 }

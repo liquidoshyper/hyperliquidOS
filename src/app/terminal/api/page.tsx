@@ -140,7 +140,6 @@ const CONTRACTS: [string, string][] = [
   ["Universal Router", "0xa13f7611115752deb2b13813bdde16a5073e4b45"],
   ["Permit2", "0x000000000022D473030F116dDEE9F6B43aC78BA3"],
   ["HYLQ vault factory", "0xef49c91e17b5590513131f27cb130ef42c5ed7fc"],
-  ["$HYLQ", "0x21b49410d4d57b2dd4bac12742566946d4bbda08"],
 ];
 
 export default function ApiPage() {

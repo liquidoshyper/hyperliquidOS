@@ -13,7 +13,6 @@ import { listVaults, type VaultInfo } from "@/lib/terminal/vault";
 
 export const dynamic = "force-dynamic";
 
-const HYLQ_POOL = "0x0db7e0f143e646af6711173d3f2343f8634b0f4054b0fd5bbb9598d9085b3d60";
 const FEED_POOL = "0xb3032695ffb0a66e6342876dd2386835471466cb2bb70f341947d98a69e265cc"; // HYPE/USDC 0.3%, the reference pool
 
 const GO = [
@@ -21,11 +20,11 @@ const GO = [
   { id: "liquidity", href: "/terminal/pools?sort=tvl", title: "Add liquidity", text: "Pick a pool and a price range, then earn the swap fees it collects.", note: "Largest pools", icon: "M12 3c3.5 4 6 7 6 10a6 6 0 0 1-12 0c0-3 2.500-6 6-10z" },
   { id: "vaults", href: "/terminal/vaults", title: "Vaults", text: "Deposit once. The vault holds the position and puts fees back in.", note: "Vaults", icon: "M4 6h16v12H4zM12 10v4M9 12h6" },
   { id: "portfolio", href: "/terminal/positions", title: "Portfolio", text: "Your tokens, positions and uncollected fees on one page.", note: "Connect a wallet", icon: "M4 19V9m5 10V5m5 14v-7m5 7V8" },
-  { id: "rewards", href: "/terminal/rewards", title: "Rewards", text: "Points for liquidity in the HYPE/HYLQ pool, counted every hour.", note: "Season 1", icon: "M12 4l2.300 4.700 5.200.800-3.800 3.700.900 5.200L12 15.900 7.400 18.400l.900-5.200L4.500 9.500l5.200-.800z" },
-  { id: "hylq", href: `/terminal/pools/${HYLQ_POOL}`, title: "$HYLQ", text: "The HYPE/HYLQ pool on Uniswap v4: price, depth and every swap.", note: "Open the pool", icon: "", token: true },
+  { id: "rewards", href: "/terminal/rewards", title: "Rewards", text: "Points for liquidity providers, counted hour by hour from the chain.", note: "Season 1", icon: "M12 4l2.300 4.700 5.200.800-3.800 3.700.900 5.200L12 15.900 7.400 18.400l.900-5.200L4.500 9.500l5.200-.800z" },
+  { id: "hylq", href: "/tokenomics", title: "Tokenomics", text: "80% of platform revenue buys HYLQ and burns it. 15% growth, 5% holders.", note: "See the split", icon: "", token: true },
 ];
 
-const NAV: [string, string][] = [["Markets", "/terminal"], ["Pools", "/terminal/pools"], ["Tokens", "/terminal/tokens"], ["Portfolio", "/terminal/positions"], ["Vaults", "/terminal/vaults"], ["Rewards", "/terminal/rewards"], ["Airdrop", "/terminal/airdrop"]];
+const NAV: [string, string][] = [["Markets", "/terminal"], ["Pools", "/terminal/pools"], ["Tokens", "/terminal/tokens"], ["Portfolio", "/terminal/positions"], ["Vaults", "/terminal/vaults"], ["Tokenomics", "/tokenomics"], ["Rewards", "/terminal/rewards"], ["Airdrop", "/terminal/airdrop"]];
 
 const VENUES: { name: string; icon: string }[] = [
   { name: "Hyperliquid", icon: "hype.svg" }, { name: "Kinetiq", icon: "elysium.png" }, { name: "Elysium", icon: "elysium.png" },
