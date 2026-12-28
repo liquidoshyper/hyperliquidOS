@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 type Quote = { instrument: string; expiry: number; days: number; strike: number; strikePct: number; askUsd: number; size: number; premiumUsd: number; premiumPct: number; delta: number | null };
 type Answer = { ok: true; currency: string; listed: boolean; spot: number | null; exposureUsd: number; quotes: Quote[] } | { ok: false; error: string };
@@ -37,10 +38,20 @@ export function HedgeQuote({ asset, exposureUsd }: { asset: "HYPE" | "BTC" | "ET
     return () => { live = false; };
   }, [open, currency, exposureUsd]);
 
-  if (!open) return <button type="button" className="t-btn ghost hq-open" onClick={() => setOpen(true)}>Hedge quote</button>;
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  const button = <button type="button" className="t-btn ghost hq-open" onClick={() => setOpen(true)}>Hedge quote</button>;
+  if (!open) return button;
   const example = currency !== asset;
-  return (
-    <div className="hq" role="group" aria-label="Hedge quote from Hypercall">
+  // Opens over the page, so the position row keeps its height.
+  return <>{button}{createPortal(
+    <div className="hq-back" onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
+    <div className="hq" role="dialog" aria-modal="true" aria-label="Hedge quote from Hypercall">
       <div className="hq-head">
         <b>Hedge quote</b><span className="t-badge">preview</span>
         <button type="button" className="hq-x" onClick={() => setOpen(false)} aria-label="Close hedge quote">×</button>
@@ -68,5 +79,5 @@ export function HedgeQuote({ asset, exposureUsd }: { asset: "HYPE" | "BTC" | "ET
       )}
       <p className="hq-foot">Indicative ask prices from <a href="https://hypercall.xyz" target="_blank" rel="noreferrer">Hypercall</a> on HyperEVM, refreshed every 30 seconds. Quote only: nothing is ordered from here. A position&apos;s exposure changes as the pool price moves.</p>
     </div>
-  );
+    </div>, document.body)}</>;
 }
