@@ -1,5 +1,6 @@
 import { AutoRefresh } from "@/components/terminal/AutoRefresh";
 import { RemoveLiquidity } from "@/components/terminal/RemoveLiquidity";
+import { HedgeQuote } from "@/components/terminal/HedgeQuote";
 import { AddLiquidity } from "@/components/terminal/AddLiquidity";
 import { Rebalance } from "@/components/terminal/Rebalance";
 import { actionsEnabled } from "@/lib/terminal/actions";
@@ -12,6 +13,12 @@ import { apr, feeLabel, num, priceAtTick, REFERENCE_TOKENS, short, usd, ZERO_ADD
 import { listPositions } from "@/lib/terminal/positions";
 
 export const dynamic = "force-dynamic";
+/** Assets a Hypercall option can hedge, by token: native HYPE, WHYPE and kHYPE, Unit Bitcoin, Unit Ethereum. */
+const HEDGE_ASSET = new Map<string, "HYPE" | "BTC" | "ETH">([
+  ["0x0000000000000000000000000000000000000000", "HYPE"], ["0xba876237b0f021a6c6d852d6c26e107997cc5e81", "HYPE"], ["0x248888d396a546a69a188f3deb476964e581e9d0", "HYPE"],
+  ["0xe9c29585eae4b9a55b02a9605aea892b40d972e8", "BTC"], ["0x7a66a75fe41bc26867c17fe1bc7d1c076ebd4ecd", "ETH"],
+]);
+
 export default async function PositionsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   // Wallet transactions switch on once the indexer has caught up (or on a deploy preview).
@@ -127,6 +134,12 @@ export default async function PositionsPage({ searchParams }: { searchParams: Pr
                   const quote = (invert ? p.token0 : p.token1).symbol || "token";
                   const base = (invert ? p.token1 : p.token0).symbol || "token";
                   const s0 = p.token0.symbol || "token 0", s1 = p.token1.symbol || "token 1";
+                  // Preview: a hedge quote for the largest hedgeable side of the position (BTC, ETH or HYPE).
+                  const sides = [
+                    { asset: HEDGE_ASSET.get(p.token0.address), usd: (p.amount0 ?? 0) * (p.price0Usd ?? 0) },
+                    { asset: HEDGE_ASSET.get(p.token1.address), usd: (p.amount1 ?? 0) * (p.price1Usd ?? 0) },
+                  ].filter((x) => x.asset && x.usd >= 1).sort((a, b) => b.usd - a.usd);
+                  const hedge = sides[0] ? { asset: sides[0].asset!, usd: sides[0].usd } : null;
                   return (
                     <tr key={p.protocol + p.tokenId + p.poolId + p.tickLower}>
                       <td><a className="t-rowlink" href={`/terminal/pools/${p.poolId}`}><PairName pool={p} /></a><span className={`t-badge ${p.protocol}`}>{p.protocol}</span>{p.hooks !== ZERO_ADDRESS && <span className="t-badge hook">hook</span>}<div className="t-sub">#{p.tokenId} · fee {feeLabel(p.fee)}</div></td>
@@ -153,7 +166,8 @@ export default async function PositionsPage({ searchParams }: { searchParams: Pr
                                 token0={{ address: p.token0.address, symbol: s0, decimals: p.token0.decimals }} token1={{ address: p.token1.address, symbol: s1, decimals: p.token1.decimals }} />
                             )}
                           </div>
-                        )}</td>
+                        )}
+                        {hedge && <HedgeQuote asset={hedge.asset} exposureUsd={hedge.usd} />}</td>
                     </tr>
                   );
                 })}
