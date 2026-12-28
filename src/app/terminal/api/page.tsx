@@ -127,7 +127,7 @@ const ENDPOINTS: Endpoint[] = [
     what: "The token's logo as a 96 px WebP image, taken from the address the token contract itself publishes. Answers 204 when the token has none.",
     cache: "1 year",
     params: [],
-    example: "/logo/0x21b49410d4d57b2dd4bac12742566946d4bbda08",
+    example: "/logo/0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65",
     sample: "image/webp",
   },
 ];
