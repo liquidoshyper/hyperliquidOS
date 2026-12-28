@@ -19,5 +19,5 @@ export interface Share { key: "burn" | "growth" | "holders"; pct: number; name: 
 export const SPLIT: Share[] = [
   { key: "burn", pct: 80, name: "Buyback and burn", short: "Burn", color: "#0FAE80", what: "Buys HYLQ on the open market and destroys it.", how: "Bought through the HYLQ pool on Elysium, then sent to a burn address. Every burn is a public transaction." },
   { key: "growth", pct: 15, name: "Growth", short: "Growth", color: "#8B7CF6", what: "Pays for campaigns, rewards for users and building the platform.", how: "Spent from the treasury on campaigns, points seasons and development." },
-  { key: "holders", pct: 5, name: "Holders", short: "Holders", color: "#C99400", what: "Goes to wallets that hold HYLQ.", how: "The way it reaches holders is published together with the contract address." },
+  { key: "holders", pct: 5, name: "Holders", short: "Holders", color: "#C99400", what: "Goes to wallets that hold HYLQ.", how: "Sent directly to wallets that hold HYLQ." },
 ];
