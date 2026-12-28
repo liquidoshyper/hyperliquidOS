@@ -7,6 +7,8 @@ export const TESTNET_CHAIN_ID = 99801;
 const RPC = (process.env.ELYSIUM_TESTNET_RPC_URL ?? "https://testnet-rpc.elysium.kinetiq.xyz").trim();
 const chain = defineChain({ id: TESTNET_CHAIN_ID, name: "Elysium Testnet", nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 }, rpcUrls: { default: { http: [RPC] } } });
 const client = createPublicClient({ chain, transport: http(RPC, { timeout: 12_000, retryCount: 2, retryDelay: 250 }) });
+/** The same testnet client, for the precompile explorer. */
+export const labClient = client;
 
 const pre = (n: number) => ("0x" + n.toString(16).padStart(40, "0")) as Hex;
 export const PRECOMPILE = {

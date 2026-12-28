@@ -1,5 +1,7 @@
 import { AutoRefresh } from "@/components/terminal/AutoRefresh";
+import { OrderDryRun, PrecompileExplorer } from "@/components/terminal/PrecompileExplorer";
 import { Tile } from "@/components/terminal/parts";
+import { EX, READS } from "@/lib/terminal/precompiles";
 import { getPool } from "@/lib/terminal/data";
 import { priceAtTick, REFERENCE_TOKENS } from "@/lib/terminal/format";
 import { coreStatus, hourlyVolatility, perpQuotes, rangeWidth, signalsFor, TESTNET_CHAIN_ID, type PerpQuote } from "@/lib/terminal/hypercore";
@@ -100,6 +102,29 @@ export default async function LabPage() {
           </table></div>
         )}
         <p className="t-foot">Each cell is the range width around the current price that would have held the price for that horizon, from the standard deviation of hourly returns. Thin testnet markets such as HYPE give very wide bands. Live prices come from the precompiles. The hourly history comes from Hyperliquid&apos;s info API, because the testnet RPC serves past heights only a few seconds back.</p>
+      </section>
+
+      <section className="t-section">
+        <div className="t-section-head"><h2>How a contract on Elysium reaches Hyperliquid</h2><span className="t-muted">The four moving parts</span></div>
+        <ol className="px-how">
+          <li><b>1. Check the feed</b>Every Elysium block carries one HyperCore block. <code>requireLive</code> at <code>0xe15</code> reverts when that data is older than the contract allows.</li>
+          <li><b>2. Read</b>Prices, books, positions, orders and fills are plain calls to fixed addresses, <code>0x800</code> to <code>0x8ff</code>. No oracle contract, no keeper.</li>
+          <li><b>3. Write</b>The contract hands an order to a lane, <code>0x3333</code> or <code>0x3334</code>. A key approved by its HyperCore account signs it; the contract never holds a key.</li>
+          <li><b>4. Confirm</b>The contract reads the outcome back with <code>orderByCloid</code> and <code>userFills</code>, or receives a callback it has paid for in advance.</li>
+        </ol>
+      </section>
+
+      <section className="t-section">
+        <div className="t-section-head"><h2>Every precompile, read live</h2><span className="t-muted">{READS.length} reads on Elysium testnet</span></div>
+        <p className="t-lead" style={{ marginTop: 0 }}>Each row is one call a contract can make. Open a row to change its inputs, see the calldata and the decoded answer, the Solidity line that makes the same read, and what HYLQ uses it for. Gas is what the chain quotes a contract for that read.</p>
+        <PrecompileExplorer />
+        <p className="t-foot">Reads are made by this site&apos;s server with eth_call against the public testnet node, which refuses bursts, so rows fill in two at a time. Interfaces follow Kinetiq&apos;s public elysium-lib. The idea of a full live table of the precompiles comes from Dennis Furrer&apos;s Ultra demo, which is worth reading alongside this page.</p>
+      </section>
+
+      <section className="t-section">
+        <div className="t-section-head"><h2>Order dry run through EL1Write</h2><span className="t-muted">Simulated on the lane, never sent</span></div>
+        <p className="t-lead" style={{ marginTop: 0 }}>The hedge leg of a vault is one limit order on Hyperliquid. This builds that order from the live reads above and asks the lane what it would answer if the contract below sent it. The default sender is a public testnet contract that is already linked to a HyperCore account; it is not ours.</p>
+        <OrderDryRun emitter={EX.emitter} />
       </section>
     </>
   );
