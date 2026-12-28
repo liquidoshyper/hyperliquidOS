@@ -1,7 +1,6 @@
 # HYLQ contracts
 
-**Status: written and tested by simulation only. Not audited. Not deployed anywhere.**
-Nothing in this folder is used by the website or the indexer.
+**Status: not audited.** The vault factory (`0xef49c91e17b5590513131f27cb130ef42c5ed7fc`) and the first vault (`0xe9443e41655c795644467415a8f22437858d9ec9`, HYPE/USDC 0.3%) are deployed on Elysium mainnet and used by the Vaults pages of the website. The sections below describe the first vault contract; the factory and `HylqVaultV2` add hook pools and a fee share set at creation.
 
 ## HylqVault
 
