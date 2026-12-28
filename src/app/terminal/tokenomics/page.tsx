@@ -13,12 +13,13 @@ const PROBLEMS: [string, string][] = [
   ["A platform that stops growing", "15% is kept for campaigns, points seasons and development, so growth does not depend on selling tokens."],
 ];
 const FAQ: [string, string][] = [
-  ["When does this start?", "When the new HYLQ contract is deployed. Its address is published on this page first; buybacks, burns and the holder share begin after that."],
+  ["When does this start?", "The HYLQ contract is deployed and its address is on this page. Buybacks, burns and the holder share follow as the platform earns revenue; each one is a public transaction."],
   ["Where does the revenue come from?", `A ${SWAP_FEE_BIPS / 100}% fee on swaps made through the Terminal, and ${VAULT_FEE_BIPS / 100}% of the trading fees collected by HYLQ vaults. Analytics, the API and position tools are free.`],
   ["What does burn mean here?", "HYLQ bought with platform revenue is sent to an address nobody controls. Those tokens can never move again, so the supply in circulation falls."],
-  ["How do holders receive the 5%?", "The method is published together with the contract address. Until then nothing is paid and nothing is promised beyond the split itself."],
+  ["How do holders receive the 5%?", "It is sent directly to wallets that hold HYLQ. The schedule and the snapshot rule are published here before the first payment."],
+  ["What about the first HYLQ token?", "The first token is retired. It is not converted, and it has no claim on the new HYLQ or on platform revenue."],
   ["Is this a promise of profit?", "No. The split says where revenue goes. Revenue depends on how much the platform is used, and the price of a token can fall as well as rise."],
-  ["Which HYLQ is this?", "Only the contract address shown on this page, once it is published. Check the address before you buy anything called HYLQ."],
+  ["Which HYLQ is this?", "Only the contract address shown on this page. Check the address before you buy anything called HYLQ."],
 ];
 
 export default function TokenomicsPage() {
@@ -60,7 +61,7 @@ export default function TokenomicsPage() {
         </ol>
         <div className="tk-side">
           <div><i style={{ background: SPLIT[1].color }} aria-hidden="true" /><b>15% stays to grow the platform</b><span>Campaigns, points seasons and development.</span></div>
-          <div><i style={{ background: SPLIT[2].color }} aria-hidden="true" /><b>5% goes to HYLQ holders</b><span>Method published with the contract address.</span></div>
+          <div><i style={{ background: SPLIT[2].color }} aria-hidden="true" /><b>5% goes to HYLQ holders</b><span>Sent directly to wallets that hold HYLQ.</span></div>
         </div>
       </section>
 
