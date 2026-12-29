@@ -1,10 +1,11 @@
+import { NimbusFunding } from "@/components/terminal/NimbusFunding";
 import { PrivateFundingCalc } from "@/components/terminal/PrivateFundingCalc";
 
 export const metadata = { title: "Private trading account · HYLQ Terminal" };
 
 const STEPS: { title: string; body: string; where: string }[] = [
   { title: "Make a new account", where: "In your wallet", body: "Add a fresh account in the wallet you already use. It has no history, so nothing ties it to you yet. Do not send to it from your main account." },
-  { title: "Deposit into Nimbus", where: "From your main account", body: "Open the Nimbus app, register, and deposit the token you will trade with into the pool on Elysium. This deposit is public: anyone can see your main account put that amount in." },
+  { title: "Deposit into Nimbus", where: "From your main account", body: "Below on this page, or in the Nimbus app, register and deposit the token you will trade with into the pool on Elysium. This deposit is public: anyone can see your main account put that amount in." },
   { title: "Withdraw to the new account", where: "From your Nimbus balance", body: "Withdraw to the new account's address. A relayer sends it, so your main account does not appear. Use a different amount from your deposit, and let some time pass first." },
   { title: "Trade from the new account", where: "On HYLQ Perps", body: "Connect the new account here and trade. The positions are visible on Hyperliquid under that account, with no on-chain path back to your main one." },
 ];
@@ -29,7 +30,7 @@ const HABITS = [
 export default function PrivatePerpsPage() {
   return (
     <>
-      <div className="t-head"><h1>Private trading account <span className="t-badge">Concept</span></h1></div>
+      <div className="t-head"><h1>Private trading account <span className="t-badge">Preview</span></h1></div>
       <p className="t-lede">Perps on Hyperliquid are public per account: anyone who knows your wallet can read your positions and your liquidation price. This flow breaks the link instead. You trade from a separate account that was paid for through Nimbus, the shielded pool on Elysium, so nothing on chain connects it to you. HYLQ never holds your funds at any step.</p>
 
       <section className="t-section">
@@ -53,6 +54,11 @@ export default function PrivatePerpsPage() {
           <div className="pv-card"><h3>Hidden</h3><ul>{HIDDEN.map((x) => <li key={x}>{x}</li>)}</ul></div>
           <div className="pv-card"><h3>Still public</h3><ul>{VISIBLE.map((x) => <li key={x}>{x}</li>)}</ul></div>
         </div>
+      </section>
+
+      <section className="t-section">
+        <div className="t-section-head"><h2>Do steps 2 and 3 here</h2><span className="t-dim">Elysium mainnet · HYPE · early SDK</span></div>
+        <NimbusFunding />
       </section>
 
       <section className="t-section">
