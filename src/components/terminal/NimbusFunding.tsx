@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { EXPLORER } from "@/lib/terminal/format";
 import { session } from "@/lib/terminal/wallet";
 import { connectWallet, hype, hypeBalance, openClient, type EvmAccount, type EvmClient, type EvmProviderWallet, type PaymentPreview, type Sdk } from "@/lib/nimbus/sdk";
 
@@ -9,6 +10,11 @@ type Ask = { title: string; rows: [string, string][]; note?: string; done: (ok: 
 type Receipt = { what: string; tx?: string };
 
 const short = (a: string) => (a.length > 16 ? `${a.slice(0, 8)}…${a.slice(-6)}` : a);
+/** The SDK names a transaction in bytes; show it as the usual 0x hash (32 bytes only). */
+const txHex = (ref: unknown): string | undefined => {
+  if (!ref || typeof (ref as ArrayLike<number>).length !== "number" || (ref as ArrayLike<number>).length !== 32) return undefined;
+  return "0x" + Array.from(ref as ArrayLike<number>, (b) => b.toString(16).padStart(2, "0")).join("");
+};
 const isAddr = (v: string) => /^0x[0-9a-fA-F]{40}$/.test(v.trim());
 
 /** The Nimbus step of the private trading account, run in the page: deposit HYPE, then withdraw it to the new account. The wallet signs every step; HYLQ holds nothing and stores no phrase. */
@@ -139,7 +145,7 @@ export function NimbusFunding() {
     setUnsure("");
     try {
       const receipt = await send(sdk, account, wallet);
-      setReceipts((r) => [{ what, tx: receipt.transactionReference ? String(receipt.transactionReference) : undefined }, ...r]);
+      setReceipts((r) => [{ what, tx: txHex(receipt.transactionReference) }, ...r]);
       await sdk.synchronise(account, { throughSlot: receipt.slot as never }).catch(() => {});
       await refresh().catch(() => {});
     } catch (e) {
@@ -245,7 +251,7 @@ export function NimbusFunding() {
 
       {unsure ? <p className="nf-err" role="alert">{unsure}</p> : null}
       {err ? <p className="nf-err" role="alert">{err}</p> : null}
-      {receipts.length ? <ul className="nf-receipts">{receipts.map((r, i) => <li key={i}>{r.what}{r.tx ? <span> · {short(r.tx)}</span> : null}</li>)}</ul> : null}
+      {receipts.length ? <ul className="nf-receipts">{receipts.map((r, i) => <li key={i}>{r.what}{r.tx ? <> · <a href={`${EXPLORER}/tx/${r.tx}`} target="_blank" rel="noreferrer">{short(r.tx)}</a></> : null}</li>)}</ul> : null}
       {unchecked && stage !== "idle" ? <p className="nf-policy">Relayer attestation is checked on each payment. Its software image is not checked against a governance-signed list.</p> : null}
 
       {ask ? (
