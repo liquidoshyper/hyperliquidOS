@@ -19,12 +19,12 @@ const GO = [
   { id: "trade", href: "/terminal/swap", title: "Swap", text: "Buy or sell any token in its pool, with a live quote before you sign.", note: "Open swap", icon: "M7 7h11l-3-3M17 17H6l3 3" },
   { id: "liquidity", href: "/terminal/pools?sort=tvl", title: "Add liquidity", text: "Pick a pool and a price range, then earn the swap fees it collects.", note: "Largest pools", icon: "M12 3c3.5 4 6 7 6 10a6 6 0 0 1-12 0c0-3 2.500-6 6-10z" },
   { id: "vaults", href: "/terminal/vaults", title: "Vaults", text: "Deposit once. The vault holds the position and puts fees back in.", note: "Vaults", icon: "M4 6h16v12H4zM12 10v4M9 12h6" },
-  { id: "portfolio", href: "/terminal/positions", title: "Portfolio", text: "Your tokens, positions and uncollected fees on one page.", note: "Connect a wallet", icon: "M4 19V9m5 10V5m5 14v-7m5 7V8" },
+  { id: "perps", href: "/terminal/perps", title: "Perps", text: "Trade Hyperliquid's order book from your own wallet. HYLQ takes no fee.", note: "Open perps", icon: "M4 17l5-6 4 3 7-9M15 5h5v5" },
   { id: "rewards", href: "/terminal/rewards", title: "Rewards", text: "Season 1 points are final. The next season opens with the new HYLQ token.", note: "Season 1 results", icon: "M12 4l2.300 4.700 5.200.800-3.800 3.700.900 5.200L12 15.900 7.400 18.400l.900-5.200L4.500 9.500l5.200-.800z" },
   { id: "hylq", href: "/tokenomics", title: "Tokenomics", text: "80% of platform revenue buys HYLQ and burns it. 15% growth, 5% holders.", note: "See the split", icon: "", token: true },
 ];
 
-const NAV: [string, string][] = [["Markets", "/terminal"], ["Pools", "/terminal/pools"], ["Tokens", "/terminal/tokens"], ["Portfolio", "/terminal/positions"], ["Vaults", "/terminal/vaults"], ["Tokenomics", "/tokenomics"], ["Rewards", "/terminal/rewards"], ["Airdrop", "/terminal/airdrop"]];
+const NAV: [string, string][] = [["Markets", "/terminal"], ["Pools", "/terminal/pools"], ["Tokens", "/terminal/tokens"], ["Perps", "/terminal/perps"], ["Vaults", "/terminal/vaults"], ["Tokenomics", "/tokenomics"], ["Rewards", "/terminal/rewards"], ["Airdrop", "/terminal/airdrop"]];
 
 const VENUES: { name: string; icon: string }[] = [
   { name: "Hyperliquid", icon: "hype.svg" }, { name: "Kinetiq", icon: "elysium.png" }, { name: "Elysium", icon: "elysium.png" },

@@ -4,6 +4,7 @@ import { PoolTable } from "@/components/terminal/parts";
 import { actionsEnabled } from "@/lib/terminal/actions";
 import { getPool, listPools, listTokens } from "@/lib/terminal/data";
 import { feeLabel, REFERENCE_TOKENS, short } from "@/lib/terminal/format";
+import { HYLQ_POOL } from "@/lib/terminal/tokenomics";
 import { DEFAULT_VAULT_POOL } from "@/lib/terminal/vault-shared";
 
 export const dynamic = "force-dynamic";
@@ -13,8 +14,8 @@ export default async function SwapPage({ searchParams }: { searchParams: Promise
   const sp = await searchParams;
   const one = (v: string | string[] | undefined) => ((Array.isArray(v) ? v[0] : v) ?? "").trim().toLowerCase();
   const wanted = one(sp.pool);
-  // Without a pool in the address the card opens on the deepest HYPE/USDC pool.
-  const p = await getPool(/^0x[0-9a-f]{40,64}$/.test(wanted) ? wanted : DEFAULT_VAULT_POOL);
+  // Without a pool in the address the card opens on HYLQ, and on the deepest HYPE/USDC pool if that one cannot be read.
+  const p = /^0x[0-9a-f]{40,64}$/.test(wanted) ? await getPool(wanted) : (await getPool(HYLQ_POOL).catch(() => null)) ?? (await getPool(DEFAULT_VAULT_POOL));
   if (!p) notFound();
   const [actions, tokens, top] = await Promise.all([actionsEnabled(), listTokens({ sort: "tvl", pageSize: 300 }), listPools({ sort: "volume", pageSize: 6 })]);
   const { token0: t0, token1: t1 } = p;

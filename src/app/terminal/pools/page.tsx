@@ -2,6 +2,7 @@ import { AutoRefresh } from "@/components/terminal/AutoRefresh";
 import { Pager, PoolTable, Tabs, Tile } from "@/components/terminal/parts";
 import { getOverview, getToken, listPools, type PoolSort } from "@/lib/terminal/data";
 import { usd } from "@/lib/terminal/format";
+import { HYLQ_POOL } from "@/lib/terminal/tokenomics";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,10 @@ export default async function PoolsPage({ searchParams }: { searchParams: Promis
   const q = one(sp.q).trim().slice(0, 80);
   const token = one(sp.token).trim().toLowerCase();
   const page = Math.max(1, Math.min(400, parseInt(one(sp.page), 10) || 1));
-  const [{ rows, hasMore }, tokenInfo, o] = await Promise.all([listPools({ sort: sort.key, protocol: protocol || undefined, q, token, page }), token ? getToken(token) : null, getOverview().catch(() => null)]);
+  // The HYLQ/KNTQ pool stays on top of the first page of every ranking.
+  const pin = !q && !token && page === 1 && protocol !== "v3";
+  const [{ rows: ranked, hasMore }, tokenInfo, o, pinned] = await Promise.all([listPools({ sort: sort.key, protocol: protocol || undefined, q, token, page }), token ? getToken(token) : null, getOverview().catch(() => null), pin ? listPools({ q: HYLQ_POOL, pageSize: 1 }).then((r) => r.rows[0] ?? null).catch(() => null) : null]);
+  const rows = pinned ? ranked.filter((r) => r.poolId !== pinned.poolId) : ranked;
   const qs = (s: string, pr: string) => `/terminal/pools?${new URLSearchParams({ sort: s, ...(pr ? { protocol: pr } : {}), ...(q ? { q } : {}), ...(token ? { token } : {}) })}`;
   return (
     <>
@@ -41,7 +45,7 @@ export default async function PoolsPage({ searchParams }: { searchParams: Promis
         <Tabs label="Rank pools by" current={sort.key} items={SORTS.map((s) => ({ key: s.key, label: s.label, href: qs(s.key, protocol) }))} />
         <Tabs label="Protocol" current={protocol} items={PROTOCOLS.map((p) => ({ key: p.key, label: p.label, href: qs(sort.key, p.key) }))} />
       </div>
-      <PoolTable rows={rows} start={(page - 1) * 25 + 1} empty={q || token ? "No pools match. Search takes a token symbol, a token address, or a pool id." : sort.key === "new" ? "No pools yet." : "This ranking fills in once chain history is fully indexed. New pools are listed already."} />
+      <PoolTable rows={rows} pinned={pinned ?? undefined} start={(page - 1) * 25 + 1} empty={q || token ? "No pools match. Search takes a token symbol, a token address, or a pool id." : sort.key === "new" ? "No pools yet." : "This ranking fills in once chain history is fully indexed. New pools are listed already."} />
       <Pager base={qs(sort.key, protocol)} page={page} hasMore={hasMore} />
     </>
   );

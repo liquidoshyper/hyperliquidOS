@@ -6,12 +6,24 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "nimbus:assets": "node scripts/nimbus-assets.mjs",
+    "predev": "node scripts/nimbus-assets.mjs",
+    "prebuild": "node scripts/nimbus-assets.mjs"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
+    "@nktkas/hyperliquid": "0.33.3",
+    "@umbra-privacy/nimbus-pqc-circuit-inputs-webassembly": "0.1.2",
+    "@umbra-privacy/nimbus-pqc-enclave-cryptography-webassembly": "0.1.2",
+    "@umbra-privacy/nimbus-pqc-evm-browser-client": "0.1.2",
+    "@umbra-privacy/nimbus-pqc-note-sealing-webassembly": "0.1.2",
+    "@umbra-privacy/nimbus-pqc-primitives-webassembly": "0.1.2",
+    "@umbra-privacy/nimbus-pqc-protocol-cryptography-webassembly": "0.1.2",
+    "@umbra-privacy/nimbus-pqc-prover-webassembly": "0.1.2",
+    "lightweight-charts": "^5.4.0",
     "motion": "^15.0.3",
     "next": "^16.5.0",
     "postgres": "^4.2.0",
@@ -25,6 +37,7 @@
     "@types/node": "^22.20.7",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "esbuild": "0.28.2",
     "typescript": "^5.9.3"
   }
 }

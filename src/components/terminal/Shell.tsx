@@ -27,9 +27,10 @@ const MAIN = [
   { href: "/terminal/swap", label: "Swap" },
   { href: "/terminal/pools", label: "Pools" },
   { href: "/terminal/vaults", label: "Vaults" },
-  { href: "/terminal/positions", label: "Portfolio" },
+  { href: "/terminal/perps", label: "Perps" },
 ];
 const MORE = [
+  { href: "/terminal/positions", label: "Portfolio", icon: I.method },
   { href: "/terminal/tokens", label: "Tokens", icon: I.tokens },
   { href: "/terminal/optimizer", label: "Optimizer", icon: I.opt },
   { href: "/terminal/intelligence", label: "Intelligence", icon: I.intel },

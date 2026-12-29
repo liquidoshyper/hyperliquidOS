@@ -3,6 +3,8 @@
 /** The first HYLQ token. It is no longer the platform's token: it is left out of lists and carries no HYLQ branding. */
 export const RETIRED_HYLQ = "0x21b49410d4d57b2dd4bac12742566946d4bbda08";
 /** True for a pool row that holds the retired token. */
+/** The HYLQ/KNTQ pool, shown first on Pools and opened first on Swap. */
+export const HYLQ_POOL = "0x49fb5a47f95b83a4d6636880756054c5a5edc359a5d1c7ad969191472218d099";
 export const holdsRetired = (a: string, b: string) => a.toLowerCase() === RETIRED_HYLQ || b.toLowerCase() === RETIRED_HYLQ;
 
 /**
