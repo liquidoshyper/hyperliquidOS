@@ -27,9 +27,10 @@ const MAIN = [
   { href: "/terminal/swap", label: "Swap" },
   { href: "/terminal/pools", label: "Pools" },
   { href: "/terminal/vaults", label: "Vaults" },
-  { href: "/terminal/positions", label: "Portfolio" },
+  { href: "/terminal/perps", label: "Perps" },
 ];
 const MORE = [
+  { href: "/terminal/positions", label: "Portfolio", icon: I.method },
   { href: "/terminal/tokens", label: "Tokens", icon: I.tokens },
   { href: "/terminal/optimizer", label: "Optimizer", icon: I.opt },
   { href: "/terminal/intelligence", label: "Intelligence", icon: I.intel },
@@ -37,7 +38,6 @@ const MORE = [
   { href: "/terminal/rewards", label: "Rewards", icon: I.reward },
   { href: "/terminal/airdrop", label: "Airdrop", icon: I.reward },
   { href: "/terminal/api", label: "API", icon: I.api },
-  { href: "/terminal/perps", label: "Perps", icon: I.intel },
   { href: "/terminal/lab", label: "Lab (testnet)", icon: I.intel },
   { href: "/terminal/methodology", label: "Methodology", icon: I.method },
 ];
