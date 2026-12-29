@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { session } from "@/lib/terminal/wallet";
 import { connectWallet, hype, hypeBalance, openClient, type EvmAccount, type EvmClient, type EvmProviderWallet, type PaymentPreview, type Sdk } from "@/lib/nimbus/sdk";
 
-type Stage = "idle" | "opening" | "wallet" | "phrase" | "register" | "ready";
+type Stage = "idle" | "phrase" | "register" | "ready";
 type Ask = { title: string; rows: [string, string][]; note?: string; done: (ok: boolean) => void };
 type Receipt = { what: string; tx?: string };
 
@@ -28,6 +28,12 @@ export function NimbusFunding() {
   const [receipts, setReceipts] = useState<Receipt[]>([]);
   const [unsure, setUnsure] = useState("");
   const [unchecked, setUnchecked] = useState(false);
+  const [shown, setShown] = useState(false);
+  const [savedIt, setSavedIt] = useState(false);
+  const [remember, setRemember] = useState(true);
+  const [existing, setExisting] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [tab, setTab] = useState<"deposit" | "withdraw">("deposit");
   const ref = useRef<{ sdk?: Sdk; client?: EvmClient; wallet?: EvmProviderWallet; account?: EvmAccount }>({});
 
   const fail = useCallback((e: unknown) => {
@@ -55,7 +61,7 @@ export function NimbusFunding() {
     if (sdk && account) void sdk.lockAccount(account).catch(() => {});
     if (sdk && client) void sdk.closeClient(client).catch(() => {});
     ref.current = {};
-    setStage("idle"); setFrom(""); setNimbusAddr(""); setNewWords(""); setTyped(""); setBal(null); setDep(""); setWd(""); setDest(""); setAsk(null); setReceipts([]); setUnsure(""); setErr(why);
+    setStage("idle"); setShown(false); setSavedIt(false); setFrom(""); setNimbusAddr(""); setNewWords(""); setTyped(""); setBal(null); setDep(""); setWd(""); setDest(""); setAsk(null); setReceipts([]); setUnsure(""); setErr(why);
   }, []);
   const watch = (eth: { on?: (ev: string, fn: () => void) => void }) => {
     eth.on?.("accountsChanged", () => reset("The wallet changed account. Start again."));
@@ -67,55 +73,53 @@ export function NimbusFunding() {
     try { await fn(); } catch (e) { fail(e); } finally { setBusy(""); }
   };
 
-  const start = () => run("Loading Nimbus", async () => {
-    setStage("opening");
-    try {
-      const { sdk, client } = await openClient();
-      ref.current = { sdk, client };
-      setUnchecked(!client.relayerImagesChecked);
-      setStage("wallet");
-    } catch (e) { setStage("idle"); throw e; }
-  });
-
-  const connect = () => run("Waiting for the wallet", async () => {
-    const { sdk, client } = ref.current; if (!sdk || !client) return;
-    const s = await session();
-    ref.current.wallet = connectWallet(sdk, client, s.eth as never, s.from);
-    watch(s.eth as never);
-    setFrom(s.from); setStage("phrase");
-  });
-
-  const makePhrase = () => run("Creating a phrase", async () => {
-    const { sdk, client } = ref.current; if (!sdk || !client) return;
-    const phrase = await sdk.createQuantumPhrase(client);
-    try { setNewWords(sdk.revealQuantumPhrase(phrase)); } finally { phrase[Symbol.dispose](); }
-  });
-
   const refresh = useCallback(async () => {
     const { sdk, account } = ref.current; if (!sdk || !account) return;
     setBal(await hypeBalance(sdk, account));
   }, []);
 
-  const unlock = () => run("Unlocking, your wallet may ask to sign twice", async () => {
-    const { sdk, client, wallet } = ref.current; if (!sdk || !client || !wallet) return;
-    const quantumPhrase = sdk.toQuantumPhrase(typed.trim().replace(/\s+/g, " "));
-    try {
-      const account = await sdk.unlockWithWallet(client, { wallet, quantumPhrase });
-      ref.current.account = account;
-      setTyped(""); setNewWords(""); setNimbusAddr(String(account.address));
-      const reg = await sdk.readRegistration(account);
-      if (reg.kind === "registered") { setStage("ready"); await refresh(); }
-      else if (reg.kind === "registeredWithOtherKeys") throw new Error("This wallet is already registered with a different phrase. Use the phrase it was registered with.");
-      else setStage("register");
-    } finally { quantumPhrase[Symbol.dispose](); }
+  const enter = async (sdk: Sdk, account: EvmAccount) => {
+    ref.current.account = account;
+    setTyped(""); setNewWords(""); setShown(false); setNimbusAddr(String(account.address));
+    const reg = await sdk.readRegistration(account);
+    if (reg.kind === "registered") { setStage("ready"); await refresh(); }
+    else if (reg.kind === "registeredWithOtherKeys") throw new Error("This wallet already has a private account with a different key. Use that key.");
+    else setStage("register");
+  };
+
+  const start = () => run("Connecting", async () => {
+    const s = await session();
+    const { sdk, client } = await openClient();
+    ref.current = { sdk, client, wallet: connectWallet(sdk, client, s.eth as never, s.from) };
+    setUnchecked(!client.relayerImagesChecked);
+    watch(s.eth as never); setFrom(s.from);
+    // A device that was remembered opens without the key.
+    const saved = await sdk.unlockSaved(client, { accountName: s.from }).catch(() => undefined);
+    if (saved) { await enter(sdk, saved); return; }
+    const phrase = await sdk.createQuantumPhrase(client);
+    try { setNewWords(sdk.revealQuantumPhrase(phrase)); } finally { phrase[Symbol.dispose](); }
+    setExisting(false); setSavedIt(false); setStage("phrase");
   });
+
+  const unlock = () => run("Opening, sign in your wallet", async () => {
+    const { sdk, client, wallet } = ref.current; if (!sdk || !client || !wallet) return;
+    const quantumPhrase = sdk.toQuantumPhrase((existing ? typed : newWords).trim().replace(/\s+/g, " "));
+    try { await enter(sdk, await sdk.unlockWithWallet(client, { wallet, quantumPhrase }, remember ? { saveAs: from } : undefined)); }
+    finally { quantumPhrase[Symbol.dispose](); }
+  });
+
+  const copy = async () => { try { await navigator.clipboard.writeText(newWords); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch { /* clipboard blocked */ } };
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([`Private account key (24 words)\nWallet ${from}\n\n${newWords}\n\nKeep this file offline. Anyone with these words and your wallet can open the account.\n`], { type: "text/plain" }));
+    const a = document.createElement("a"); a.href = url; a.download = "private-account-key.txt"; a.click(); URL.revokeObjectURL(url);
+  };
 
   const confirm = (a: Omit<Ask, "done">) => new Promise<boolean>((done) => setAsk({ ...a, done: (ok) => { setAsk(null); done(ok); } }));
 
-  const doRegister = () => run("Registering", async () => {
+  const doRegister = () => run("Activating", async () => {
     const { sdk, wallet, account } = ref.current; if (!sdk || !wallet || !account) return;
     await sdk.register(account, { wallet }, {
-      confirmRegistration: (p) => confirm({ title: "Register this account", rows: [["Wallet", short(String(p.wallet))], ["Nimbus address", short(String(account.address))]], note: "Registration is public: it links this wallet to this Nimbus address on Elysium." }),
+      confirmRegistration: (p) => confirm({ title: "Activate", rows: [["Wallet", short(String(p.wallet))], ["Private account", short(String(account.address))]], note: "Public, one time: links this wallet to the private account." }),
     });
     for (let i = 0; i < 40; i++) {
       const reg = await sdk.readRegistration(account);
@@ -149,80 +153,100 @@ export function NimbusFunding() {
   });
 
   const deposit = () => pay("Depositing, follow your wallet", `Deposited ${dep} HYPE`, (sdk, account, wallet) =>
-    sdk.deposit(account, { wallet, mint: sdk.elysiumMainnetContractAddresses.wrappedNative, amount: sdk.parseTokenAmount(dep.trim(), sdk.toUnsignedInteger8(18n)) }, { confirmPayment: review("Deposit into Nimbus", "Your Nimbus account"), permit2Approval: "exact" }) as never);
+    sdk.deposit(account, { wallet, mint: sdk.elysiumMainnetContractAddresses.wrappedNative, amount: sdk.parseTokenAmount(dep.trim(), sdk.toUnsignedInteger8(18n)) }, { confirmPayment: review("Deposit", "Your private balance"), permit2Approval: "exact" }) as never);
 
   const withdraw = () => pay("Withdrawing, proving can take a while", `Withdrew ${wd} HYPE to ${short(dest.trim())}`, (sdk, account) => {
     const parsed = sdk.parseRecipient(ref.current.client!, { text: dest.trim() });
     if (parsed.kind !== "wallet") throw new Error("Enter a wallet address");
-    return sdk.withdraw(account, { mint: sdk.elysiumMainnetContractAddresses.wrappedNative, amount: sdk.parseTokenAmount(wd.trim(), sdk.toUnsignedInteger8(18n)), destination: parsed.wallet }, { confirmPayment: review("Withdraw to the trading account", short(dest.trim())) }) as never;
+    return sdk.withdraw(account, { mint: sdk.elysiumMainnetContractAddresses.wrappedNative, amount: sdk.parseTokenAmount(wd.trim(), sdk.toUnsignedInteger8(18n)), destination: parsed.wallet }, { confirmPayment: review("Withdraw", short(dest.trim())) }) as never;
   });
 
   const sameAsFunding = isAddr(dest) && dest.trim().toLowerCase() === from;
   const num = (v: string) => /^\d+(\.\d{1,18})?$/.test(v.trim()) && Number(v) > 0;
+  const step = stage === "idle" ? 0 : stage === "phrase" ? 1 : stage === "register" ? 2 : 3;
+  const words = newWords ? newWords.split(" ") : [];
 
   return (
     <div className="nf">
-      {stage === "idle" || stage === "opening" ? (
-        <div className="nf-step">
-          <p>Run steps 2 and 3 here. Your wallet signs every step. HYLQ never sees your phrase and holds no funds. HYPE only, for now.</p>
-          <button className="nf-btn" onClick={start} disabled={!!busy}>{busy || "Start"}</button>
+      <ol className="nf-dots" aria-label={`Step ${step + 1} of 4`}>
+        {["Wallet", "Key", "Activate", "Fund"].map((l, i) => <li key={l} className={i < step ? "past" : i === step ? "on" : ""}><i />{l}</li>)}
+      </ol>
+
+      {stage === "idle" ? (
+        <div className="nf-pane">
+          <h2>Fund a trading account privately</h2>
+          <p>Deposit HYPE, withdraw it to a fresh account. Nothing on chain links the two.</p>
+          <button className="nf-btn" onClick={start} disabled={!!busy}>{busy ? `${busy}…` : "Get started"}</button>
         </div>
       ) : null}
 
-      {unchecked && stage !== "idle" && stage !== "opening" ? <p className="nf-policy">During payment the SDK checks the relayer&apos;s enclave attestation. The enclave&apos;s software image is not checked against a governance-signed list, because none is published for Elysium yet.</p> : null}
-
-      {stage === "wallet" ? (
-        <div className="nf-step"><h3>Connect the funding wallet</h3><p>This is the wallet that holds the HYPE today, not the new trading account.</p><button className="nf-btn" onClick={connect} disabled={!!busy}>{busy || "Connect wallet"}</button></div>
+      {stage === "phrase" && !existing ? (
+        <div className="nf-pane">
+          <h2>Save your key</h2>
+          <p>24 words that open your private account. Keep them offline.</p>
+          <div className={`nf-words${shown ? "" : " hid"}`}>
+            {words.map((w, i) => <span key={i}><i>{i + 1}</i>{shown ? w : "•••••"}</span>)}
+            {!shown ? <button className="nf-reveal" onClick={() => setShown(true)}>Tap to show</button> : null}
+          </div>
+          <div className="nf-row">
+            <button className="nf-chip" onClick={copy}>{copied ? "Copied" : "Copy"}</button>
+            <button className="nf-chip" onClick={download}>Download</button>
+            {shown ? <button className="nf-chip" onClick={() => setShown(false)}>Hide</button> : null}
+          </div>
+          <label className="nf-check"><input type="checkbox" checked={savedIt} onChange={(e) => setSavedIt(e.target.checked)} /><span>I saved my key</span></label>
+          <label className="nf-check"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /><span>Remember me on this device</span></label>
+          <button className="nf-btn" onClick={unlock} disabled={!!busy || !savedIt}>{busy ? `${busy}…` : "Continue"}</button>
+          <button className="nf-link" onClick={() => setExisting(true)}>I already have a key</button>
+        </div>
       ) : null}
 
-      {stage === "phrase" ? (
-        <div className="nf-step">
-          <h3>Quantum Phrase</h3>
-          <p>Wallet {short(from)}. A Nimbus account is opened by this wallet plus a 24-word phrase. The same wallet with a different phrase opens a different account. Write the words on paper; this page does not keep them.</p>
-          {newWords ? <div className="nf-words" aria-label="New phrase">{newWords.split(" ").map((w, i) => <span key={i}><i>{i + 1}</i>{w}</span>)}</div> : null}
-          <div className="nf-row">
-            <button className="nf-btn ghost" onClick={makePhrase} disabled={!!busy}>{newWords ? "Make another" : "I am new: make a phrase"}</button>
-            {newWords ? <button className="nf-btn ghost" onClick={() => setNewWords("")}>Hide the words</button> : null}
-          </div>
-          <label className="nf-label" htmlFor="nf-phrase">{newWords ? "Type the 24 words back to confirm you saved them" : "Enter your 24 words"}</label>
-          <textarea id="nf-phrase" className="nf-area" rows={3} value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} data-1p-ignore data-lpignore="true" />
-          <button className="nf-btn" onClick={unlock} disabled={!!busy || typed.trim().split(/\s+/).length !== 24 || (!!newWords && typed.trim().replace(/\s+/g, " ") !== newWords)}>{busy || "Unlock"}</button>
+      {stage === "phrase" && existing ? (
+        <div className="nf-pane">
+          <h2>Enter your key</h2>
+          <p>The 24 words you saved for wallet {short(from)}.</p>
+          <textarea className="nf-area" rows={4} aria-label="Your 24 words" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} data-1p-ignore data-lpignore="true" />
+          <label className="nf-check"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /><span>Remember me on this device</span></label>
+          <button className="nf-btn" onClick={unlock} disabled={!!busy || typed.trim().split(/\s+/).length !== 24}>{busy ? `${busy}…` : "Continue"}</button>
+          <button className="nf-link" onClick={() => setExisting(false)}>I am new here</button>
         </div>
       ) : null}
 
       {stage === "register" ? (
-        <div className="nf-step"><h3>Register once</h3><p>Nimbus address {short(nimbusAddr)}. Registration is a public transaction that links wallet {short(from)} to this Nimbus address. It is needed once before the first deposit.</p><button className="nf-btn" onClick={doRegister} disabled={!!busy}>{busy || "Register"}</button></div>
+        <div className="nf-pane">
+          <h2>Activate</h2>
+          <p>One public transaction, once. It links wallet {short(from)} to your private account.</p>
+          <button className="nf-btn" onClick={doRegister} disabled={!!busy}>{busy ? `${busy}…` : "Activate"}</button>
+        </div>
       ) : null}
 
       {stage === "ready" ? (
-        <>
-          <div className="nf-bal"><span>Private balance</span><b>{bal ? `${bal.available} HYPE` : "…"}</b>{bal && bal.pending !== "0" ? <em>{bal.pending} HYPE arriving</em> : null}<button className="nf-link" onClick={() => run("Refreshing", refresh)} disabled={!!busy}>Refresh</button></div>
-          <div className="nf-grid">
-            <div className="nf-step">
-              <h3>Deposit</h3>
-              <p>From {short(from)}. Public: the chain shows this wallet depositing. Keep some HYPE in the wallet for gas.</p>
-              <label className="nf-label" htmlFor="nf-dep">Amount in HYPE</label>
-              <input id="nf-dep" className="nf-input" inputMode="decimal" placeholder="0.0" value={dep} onChange={(e) => setDep(e.target.value)} />
-              <button className="nf-btn" onClick={deposit} disabled={!!busy || !num(dep)}>Review deposit</button>
-            </div>
-            <div className="nf-step">
-              <h3>Withdraw to the trading account</h3>
-              <p>Paste the address of the new account from step 1. Wait a while after depositing, and use a different amount.</p>
-              <label className="nf-label" htmlFor="nf-dest">Trading account address</label>
-              <input id="nf-dest" className="nf-input" placeholder="0x…" value={dest} onChange={(e) => setDest(e.target.value)} spellCheck={false} />
-              {sameAsFunding ? <p className="nf-err">That is the funding wallet. Sending back to it links nothing new, and hides nothing.</p> : null}
-              <label className="nf-label" htmlFor="nf-wd">Amount in HYPE</label>
-              <input id="nf-wd" className="nf-input" inputMode="decimal" placeholder="0.0" value={wd} onChange={(e) => setWd(e.target.value)} />
-              <button className="nf-btn" onClick={withdraw} disabled={!!busy || !num(wd) || !isAddr(dest) || sameAsFunding}>Review withdrawal</button>
-            </div>
+        <div className="nf-pane">
+          <div className="nf-bal"><span>Private balance</span><b>{bal ? bal.available : "…"} <small>HYPE</small></b>{bal && bal.pending !== "0" ? <em>+{bal.pending} arriving</em> : null}</div>
+          <div className="nf-tabs" role="tablist">
+            <button role="tab" aria-selected={tab === "deposit"} className={tab === "deposit" ? "on" : ""} onClick={() => setTab("deposit")}>Deposit</button>
+            <button role="tab" aria-selected={tab === "withdraw"} className={tab === "withdraw" ? "on" : ""} onClick={() => setTab("withdraw")}>Withdraw</button>
           </div>
-        </>
+          {tab === "deposit" ? (
+            <>
+              <div className="nf-amt"><input aria-label="Amount to deposit in HYPE" inputMode="decimal" placeholder="0.0" value={dep} onChange={(e) => setDep(e.target.value)} /><span>HYPE</span></div>
+              <button className="nf-btn" onClick={deposit} disabled={!!busy || !num(dep)}>{busy ? `${busy}…` : "Deposit"}</button>
+            </>
+          ) : (
+            <>
+              <div className="nf-amt"><input aria-label="Amount to withdraw in HYPE" inputMode="decimal" placeholder="0.0" value={wd} onChange={(e) => setWd(e.target.value)} /><button className="nf-max" onClick={() => bal && setWd(bal.available)}>Max</button><span>HYPE</span></div>
+              <input className="nf-input" aria-label="Trading account address" placeholder="Trading account address, 0x…" value={dest} onChange={(e) => setDest(e.target.value)} spellCheck={false} />
+              {sameAsFunding ? <p className="nf-err">Use a new account, not the wallet you deposited from.</p> : <p className="nf-hint">New account: in your wallet, tap Add account, then paste its address.</p>}
+              <button className="nf-btn" onClick={withdraw} disabled={!!busy || !num(wd) || !isAddr(dest) || sameAsFunding}>{busy ? `${busy}…` : "Withdraw"}</button>
+            </>
+          )}
+          <button className="nf-link" onClick={() => run("Refreshing", refresh)} disabled={!!busy}>Refresh balance</button>
+        </div>
       ) : null}
 
-      {busy && stage !== "idle" && stage !== "opening" ? <p className="nf-busy" role="status">{busy}…</p> : null}
       {unsure ? <p className="nf-err" role="alert">{unsure}</p> : null}
       {err ? <p className="nf-err" role="alert">{err}</p> : null}
       {receipts.length ? <ul className="nf-receipts">{receipts.map((r, i) => <li key={i}>{r.what}{r.tx ? <span> · {short(r.tx)}</span> : null}</li>)}</ul> : null}
+      {unchecked && stage !== "idle" ? <p className="nf-policy">Relayer attestation is checked on each payment. Its software image is not checked against a governance-signed list.</p> : null}
 
       {ask ? (
         <div className="nf-ask" role="dialog" aria-modal="true" aria-label={ask.title}>
