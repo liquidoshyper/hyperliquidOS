@@ -1275,3 +1275,28 @@ button.nx-token { cursor: pointer; } button.nx-token:hover { border-color: rgba(
 @media (max-width: 720px) { .pc-plot { height: 360px; } }
 /* On phones the chart comes first on a perp market, then the ticket and the book. */
 @media (max-width: 1100px) { .pp-split .nx-aside { order: 0; } .pp-split .nx-main { display: contents; } .pp-split .nx-chartcard { order: -1; } .pp-split .pp-chain { order: 1; } }
+
+/* Private trading account (Perps preview) */
+.pv-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 0 0 18px; padding: 14px 18px; border: 1px solid rgba(94,234,212,.28); border-radius: 14px; background: rgba(94,234,212,.06); color: var(--text); text-decoration: none; }
+.pv-banner b { font-size: 15px; } .pv-banner span { flex: 1 1 320px; font-size: 13.5px; color: rgba(248,250,252,.72); } .pv-banner i { font-style: normal; font-weight: 600; color: #5EEAD4; }
+.pv-banner:hover { background: rgba(94,234,212,.1); }
+.pv-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.pv-steps li { position: relative; padding: 18px 16px 16px; border: 1px solid rgba(255,255,255,.08); border-radius: 16px; background: rgba(8,16,20,.55); }
+.pv-n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #F8FAFC; color: #06131A; font-weight: 700; font-size: 13px; }
+.pv-steps em { display: block; margin-top: 12px; font-style: normal; font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; color: #5EEAD4; }
+.pv-steps b { display: block; margin-top: 2px; font-size: 15.5px; } .pv-steps p { margin: 8px 0 0; font-size: 13px; line-height: 1.55; color: rgba(248,250,252,.72); }
+.pv-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; padding: 14px 16px; border: 1px solid rgba(255,255,255,.08); border-radius: 14px; background: rgba(8,16,20,.4); font-size: 13px; }
+.pv-node { padding: 7px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.16); font-weight: 600; white-space: nowrap; }
+.pv-node.pool { border-color: rgba(94,234,212,.5); background: rgba(94,234,212,.1); color: #5EEAD4; }
+.pv-arrow { font-style: normal; font-size: 12px; color: rgba(248,250,252,.55); white-space: nowrap; } .pv-arrow::after { content: " →"; }
+.pv-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.pv-card { padding: 16px 18px; border: 1px solid rgba(255,255,255,.08); border-radius: 16px; background: rgba(8,16,20,.55); }
+.pv-card h3 { margin: 0 0 8px; font-size: 15px; } .pv-card ul, .pv-habits { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13.5px; line-height: 1.5; color: rgba(248,250,252,.78); }
+.pv-calc { padding: 18px; border: 1px solid rgba(255,255,255,.08); border-radius: 16px; background: rgba(8,16,20,.55); display: grid; gap: 14px; max-width: 720px; }
+.pv-in { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } .pv-in label { display: grid; gap: 6px; font-size: 12.5px; color: rgba(248,250,252,.7); } .pv-in i { font-style: normal; color: rgba(248,250,252,.45); }
+.pv-in input:not([type=range]) { min-width: 0; height: 42px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); color: var(--text); font: inherit; font-variant-numeric: tabular-nums; }
+.pv-in input[type=range] { width: 100%; height: 42px; accent-color: #5EEAD4; }
+.pv-out { margin: 0; display: grid; gap: 0; } .pv-out div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid rgba(255,255,255,.07); font-size: 13.5px; } .pv-out dt { color: rgba(248,250,252,.7); } .pv-out dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; }
+.pv-foot { margin: 0; font-size: 12.5px; line-height: 1.5; color: rgba(248,250,252,.5); }
+@media (max-width: 1000px) { .pv-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 620px) { .pv-steps, .pv-two, .pv-in { grid-template-columns: 1fr; } }

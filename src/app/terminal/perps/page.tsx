@@ -15,6 +15,7 @@ export default async function PerpsPage() {
     <>
       <div className="t-head"><h1>Perps <span className="t-badge">Testnet</span></h1></div>
       <p className="t-lede">Hyperliquid perpetual markets, as a preview of perps inside HYLQ. Prices here are Hyperliquid testnet prices, not real markets. Orders will go from a contract on Elysium to Hyperliquid&apos;s order book once the precompiles are on mainnet.</p>
+      <a className="pv-banner" href="/terminal/perps/private"><b>Private trading account</b><span>Trade from an account that nothing on chain ties to your main wallet, paid for through the Nimbus pool on Elysium.</span><i>See how</i></a>
       <div className="t-tiles nx-bar">
         <Tile label="Markets" value={`${(all ?? []).length}`} note={`Hyperliquid testnet`} />
         <Tile label="Volume, 24h" value={`${usd(vol, true)}`} note={`Testnet`} />
