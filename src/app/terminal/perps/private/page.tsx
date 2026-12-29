@@ -4,7 +4,7 @@ export const metadata = { title: "Private trading account · HYLQ Terminal" };
 
 const STEPS: { title: string; body: string; where: string }[] = [
   { title: "Make a new account", where: "In your wallet", body: "Add a fresh account in the wallet you already use. It has no history, so nothing ties it to you yet. Do not send to it from your main account." },
-  { title: "Deposit into Nimbus", where: "From your main account", body: "Register and deposit the token you will trade with into the Nimbus pool on Elysium. This deposit is public: anyone can see your main account put that amount in." },
+  { title: "Deposit into Nimbus", where: "From your main account", body: "Open the Nimbus app, register, and deposit the token you will trade with into the pool on Elysium. This deposit is public: anyone can see your main account put that amount in." },
   { title: "Withdraw to the new account", where: "From your Nimbus balance", body: "Withdraw to the new account's address. A relayer sends it, so your main account does not appear. Use a different amount from your deposit, and let some time pass first." },
   { title: "Trade from the new account", where: "On HYLQ Perps", body: "Connect the new account here and trade. The positions are visible on Hyperliquid under that account, with no on-chain path back to your main one." },
 ];
@@ -33,7 +33,7 @@ export default function PrivatePerpsPage() {
       <p className="t-lede">Perps on Hyperliquid are public per account: anyone who knows your wallet can read your positions and your liquidation price. This flow breaks the link instead. You trade from a separate account that was paid for through Nimbus, the shielded pool on Elysium, so nothing on chain connects it to you. HYLQ never holds your funds at any step.</p>
 
       <section className="t-section">
-        <div className="t-section-head"><h2>Four steps</h2><span className="t-dim">Your wallet signs each one. Step 3 waits on Nimbus confirming it for a second account of your own.</span></div>
+        <div className="t-section-head"><h2>Four steps</h2><span className="t-dim">Your wallet signs each one</span></div>
         <ol className="pv-steps">
           {STEPS.map((s, i) => (
             <li key={s.title}><span className="pv-n">{i + 1}</span><em>{s.where}</em><b>{s.title}</b><p>{s.body}</p></li>
@@ -63,7 +63,7 @@ export default function PrivatePerpsPage() {
       <section className="t-section">
         <div className="t-section-head"><h2>Habits that keep the link broken</h2></div>
         <ul className="pv-habits">{HABITS.map((x) => <li key={x}>{x}</li>)}</ul>
-        <p className="t-foot">Nimbus is built by Umbra and runs on Solana and Elysium. It checks withdrawal destinations against sanctions lists. Fees and behaviour here follow <a href="https://docs.umbraprivacy.com/protocol" target="_blank" rel="noreferrer">its documentation</a>; HYLQ does not operate the pool. <a href="/terminal/perps">Back to Perps</a></p>
+        <p className="t-foot">Nimbus is built by Umbra and runs on Solana and Elysium; its app is at <a href="https://app.umbraprivacy.com" target="_blank" rel="noreferrer">app.umbraprivacy.com</a>. Every public address in a Nimbus transaction is screened for sanctions and blocklists, and its relayer handles only tokens liquid enough to swap to HYPE for gas. The pool is capped at $250,000 in total for now. Fees and behaviour here follow <a href="https://docs.umbraprivacy.com/protocol" target="_blank" rel="noreferrer">its documentation</a>; HYLQ does not operate the pool. <a href="/terminal/perps">Back to Perps</a></p>
       </section>
     </>
   );
