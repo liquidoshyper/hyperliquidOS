@@ -1246,3 +1246,32 @@ button.nx-token { cursor: pointer; } button.nx-token:hover { border-color: rgba(
 .hq-row.hq-h { border-top: 0; padding: 4px 0; font-size: 11.5px; color: rgba(248,250,252,.55); }
 .hq-row i { font-style: normal; font-size: 11.5px; color: rgba(248,250,252,.5); }
 .hq-row .r { text-align: right; }
+
+/* Perps preview (testnet) */
+.pp-name { display: inline-flex; align-items: baseline; gap: 2px; text-decoration: none; color: var(--text); } .pp-name em { font-style: normal; color: var(--subtle); font-size: 12.5px; }
+.pp-up { color: var(--primary); } .pp-down { color: #FF6B81; }
+.pp-ticket { display: grid; gap: 14px; } .pp-side button[aria-pressed="true"]:last-child { background: #FF6B81; color: #1a0508; }
+.pp-lev { display: grid; gap: 10px; } .pp-lev input[type=range] { width: 100%; accent-color: var(--primary); } .pp-lev .nx-seg { display: flex; flex-wrap: wrap; }
+.pp-facts { display: grid; gap: 8px; margin: 0; } .pp-facts div { display: flex; justify-content: space-between; gap: 12px; font-size: 13.5px; } .pp-facts dt { color: var(--muted); } .pp-facts dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; }
+.pp-note { margin: 0; font-size: 12.5px; color: var(--subtle); text-align: center; }
+.pp-chain { padding: 20px 22px; display: grid; gap: 10px; } .pp-chain h2, .pp-book h2 { margin: 0; font-size: 16px; } .pp-chain p { margin: 0; color: var(--muted); font-size: 13.5px; }
+.pp-book { padding: 18px; display: grid; gap: 6px; } .pp-book ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.pp-book-head, .pp-book li { display: flex; justify-content: space-between; font-size: 12.5px; font-variant-numeric: tabular-nums; } .pp-book-head { color: var(--subtle); }
+.pp-book li { position: relative; padding: 3px 6px; border-radius: 6px; overflow: hidden; } .pp-book li i { position: absolute; inset: 0 0 0 auto; opacity: .16; } .pp-book li span { position: relative; }
+.pp-book li.ask i { background: #FF6B81; } .pp-book li.ask span:first-of-type { color: #FF6B81; } .pp-book li.bid i { background: var(--primary); } .pp-book li.bid span:first-of-type { color: var(--primary); }
+.pp-mid { text-align: center; font-weight: 700; padding: 6px 0; font-variant-numeric: tabular-nums; }
+/* Perps: trader chart and take profit / stop loss */
+.pc { display: grid; gap: 10px; } .pc-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.pc-toggle { border: 1px solid var(--border); background: transparent; color: var(--muted); border-radius: 999px; padding: 6px 12px; font-size: 12.5px; cursor: pointer; } .pc-toggle[aria-pressed="true"] { color: var(--text); background: rgba(255,255,255,.08); }
+.pc-legend { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); } .pc-legend i { width: 14px; height: 2px; border-radius: 2px; margin-left: 6px; }
+.pc-ohlc { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--subtle); font-variant-numeric: tabular-nums; min-height: 18px; } .pc-ohlc b { color: var(--text); font-weight: 600; }
+.pc-plot { height: 460px; width: 100%; } .pc-state, .pc-hint { margin: 0; font-size: 12.5px; color: var(--subtle); }
+.pp-bal { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); } .pp-bal b { color: var(--text); font-variant-numeric: tabular-nums; }
+.pp-practice { display: inline-flex; align-items: center; gap: 2px; color: var(--text); flex: none; } .pp-practice input, .pp-tpsl input { background: rgba(255,255,255,.05); border: 1px solid var(--border); border-radius: 10px; color: var(--text); padding: 8px 10px; font: inherit; font-variant-numeric: tabular-nums; min-width: 0; } .pp-practice input { width: 92px; text-align: right; }
+.pp-pct { display: flex; margin-top: 10px; } .pp-pct button { flex: 1; } .pp-pct button:disabled { opacity: .4; cursor: default; }
+.pp-tpsl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .pp-tpsl > div { display: grid; gap: 6px; min-width: 0; } .pp-tpsl label { font-size: 12.5px; color: var(--muted); } .pp-tpsl input { width: 100%; }
+.pp-tpsl .nx-seg { display: flex; } .pp-tpsl .nx-seg button { flex: 1; padding-inline: 4px; } .pp-tpsl p { margin: 0; font-size: 12px; min-height: 30px; }
+.pp-warn { color: #F5B800; margin: 6px 0 0; font-size: 12.5px; }
+@media (max-width: 720px) { .pc-plot { height: 360px; } }
+/* On phones the chart comes first on a perp market, then the ticket and the book. */
+@media (max-width: 1100px) { .pp-split .nx-aside { order: 0; } .pp-split .nx-main { display: contents; } .pp-split .nx-chartcard { order: -1; } .pp-split .pp-chain { order: 1; } }
