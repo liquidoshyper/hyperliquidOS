@@ -16,7 +16,7 @@ export default async function PerpsPage() {
   const top = rows.slice(0, 4);
   return (
     <div className="pz">
-      <PerpsHero active="markets" title={<>Perps <span className="t-badge">Preview</span></>} line="Trade Hyperliquid's order book from your own wallet.">
+      <PerpsHero active="markets" title="Perps" line="Trade Hyperliquid's order book from your own wallet.">
         <PerpsAccountBar />
       </PerpsHero>
       <div className="pz-tops">

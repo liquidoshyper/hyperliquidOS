@@ -31,7 +31,7 @@ const HABITS = [
 export default function PrivatePerpsPage() {
   return (
     <div className="pz">
-      <PerpsHero active="private" title={<>Private account <span className="t-badge">Preview</span></>} line="Trade perps from an account nobody can link to you." />
+      <PerpsHero active="private" title="Private account" line="Trade perps from an account nobody can link to you." />
       <div className="pvx">
       <NimbusFunding />
 

@@ -27,7 +27,8 @@ export function BarCell({ value, max, children }: { value: number | null; max: n
 
 export const maxOf = (vs: (number | null)[]) => vs.reduce<number>((m, v) => (v !== null && v > m ? v : m), 0);
 
-export function PoolTable({ rows, empty, start = 1 }: { rows: PoolRow[]; empty: string; start?: number }) {
+export function PoolTable({ rows: listed, empty, start = 1, pinned }: { rows: PoolRow[]; empty: string; start?: number; pinned?: PoolRow }) {
+  const rows = pinned ? [pinned, ...listed] : listed, off = pinned ? 1 : 0;
   if (!rows.length) return <p className="t-empty">{empty}</p>;
   const maxTvl = maxOf(rows.map((p) => p.tvlRefUsd)), maxVol = maxOf(rows.map((p) => p.volumeUsd24h)), maxSwaps = maxOf(rows.map((p) => p.swaps24h));
   return (
@@ -38,8 +39,8 @@ export function PoolTable({ rows, empty, start = 1 }: { rows: PoolRow[]; empty: 
         </thead>
         <tbody>
           {rows.map((p, i) => (
-            <tr key={p.poolId} style={{ "--i": Math.min(i, 14) } as React.CSSProperties}>
-              <td className="t-rank">{start + i}</td>
+            <tr key={p.poolId} className={pinned && i === 0 ? "t-pinned" : undefined} style={{ "--i": Math.min(i, 14) } as React.CSSProperties}>
+              <td className="t-rank">{pinned && i === 0 ? <span className="t-pin" title="Pinned">★</span> : start + i - off}</td>
               <td><a className="t-rowlink" href={`/terminal/pools/${p.poolId}`}><PairName pool={p} /></a><span className={`t-badge ${p.protocol}`}>{p.protocol}</span>{p.hooks !== ZERO_ADDRESS && <span className="t-badge hook" title={`Hook ${p.hooks}`}>hook</span>}</td>
               <td>{feeLabel(p.fee)}</td>
               <BarCell value={p.tvlRefUsd} max={maxTvl}>{usd(p.tvlRefUsd)}</BarCell>

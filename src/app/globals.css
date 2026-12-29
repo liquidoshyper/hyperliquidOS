@@ -1419,3 +1419,4 @@ button.nx-token { cursor: pointer; } button.nx-token:hover { border-color: rgba(
 @media (max-width: 900px) { .pz-tops { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pz-acts { margin-left: 0; width: 100%; } .pz-acts .pz-mini { flex: 1; } }
 @media (max-width: 560px) { .pz-hero { padding: 18px 16px 20px; border-radius: 22px; } .pz-acct dl { gap: 10px 18px; } .pz-acct .pz-btn { width: 100%; } .pz-stats { gap: 12px 20px; } .pz-do { margin-left: 0; width: 100%; } .pz-do input { width: auto; flex: 1; } .pz-do .pz-mini { flex: none; } .pz-steps li > a.pz-mini { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .pz-top, .pz-btn, .pz-nav a { transition: none; } .pz-top:hover { transform: none; } }
+.t-pin { color: var(--primary); font-size: 13px; } .t-table tr.t-pinned > td { background: rgba(0,245,184,.05); }
