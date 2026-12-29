@@ -39,6 +39,7 @@ export function NimbusFunding() {
   const [remember, setRemember] = useState(true);
   const [existing, setExisting] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [next, setNext] = useState<"" | "withdraw" | "trade">("");
   const [tab, setTab] = useState<"deposit" | "withdraw">("deposit");
   const ref = useRef<{ sdk?: Sdk; client?: EvmClient; wallet?: EvmProviderWallet; account?: EvmAccount }>({});
 
@@ -67,7 +68,7 @@ export function NimbusFunding() {
     if (sdk && account) void sdk.lockAccount(account).catch(() => {});
     if (sdk && client) void sdk.closeClient(client).catch(() => {});
     ref.current = {};
-    setStage("idle"); setShown(false); setSavedIt(false); setFrom(""); setNimbusAddr(""); setNewWords(""); setTyped(""); setBal(null); setDep(""); setWd(""); setDest(""); setAsk(null); setReceipts([]); setUnsure(""); setErr(why);
+    setStage("idle"); setNext(""); setShown(false); setSavedIt(false); setFrom(""); setNimbusAddr(""); setNewWords(""); setTyped(""); setBal(null); setDep(""); setWd(""); setDest(""); setAsk(null); setReceipts([]); setUnsure(""); setErr(why);
   }, []);
   const watch = (eth: { on?: (ev: string, fn: () => void) => void }) => {
     eth.on?.("accountsChanged", () => reset("The wallet changed account. Start again."));
@@ -140,12 +141,13 @@ export function NimbusFunding() {
     return confirm({ title, rows: [["To", to], ["Arrives", `${hype(sdk, q.netAmount)} HYPE`], ["Protocol fee", `${hype(sdk, q.protocolFee)} HYPE`], ["Relayer fee", `${hype(sdk, q.relayerFee)} HYPE`], ["Total fees", `${hype(sdk, q.totalFee)} HYPE`], ["Leaves your side", `${hype(sdk, q.totalAmount)} HYPE`]], note: "Wallet gas is charged on top and shown by your wallet." });
   };
 
-  const pay = (label: string, what: string, send: (sdk: Sdk, account: EvmAccount, wallet: EvmProviderWallet) => Promise<{ slot: unknown; transactionReference?: unknown }>) => run(label, async () => {
+  const pay = (kind: "withdraw" | "trade", label: string, what: string, send: (sdk: Sdk, account: EvmAccount, wallet: EvmProviderWallet) => Promise<{ slot: unknown; transactionReference?: unknown }>) => run(label, async () => {
     const { sdk, account, wallet } = ref.current; if (!sdk || !account || !wallet) return;
     setUnsure("");
     try {
       const receipt = await send(sdk, account, wallet);
       setReceipts((r) => [{ what, tx: txHex(receipt.transactionReference) }, ...r]);
+      setNext(kind); if (kind === "withdraw") { setTab("withdraw"); setDep(""); } else setWd("");
       await sdk.synchronise(account, { throughSlot: receipt.slot as never }).catch(() => {});
       await refresh().catch(() => {});
     } catch (e) {
@@ -158,10 +160,10 @@ export function NimbusFunding() {
     }
   });
 
-  const deposit = () => pay("Depositing, follow your wallet", `Deposited ${dep} HYPE`, (sdk, account, wallet) =>
+  const deposit = () => pay("withdraw", "Depositing, follow your wallet", `Deposited ${dep} HYPE`, (sdk, account, wallet) =>
     sdk.deposit(account, { wallet, mint: sdk.elysiumMainnetContractAddresses.wrappedNative, amount: sdk.parseTokenAmount(dep.trim(), sdk.toUnsignedInteger8(18n)) }, { confirmPayment: review("Deposit", "Your private balance"), permit2Approval: "exact" }) as never);
 
-  const withdraw = () => pay("Withdrawing, proving can take a while", `Withdrew ${wd} HYPE to ${short(dest.trim())}`, (sdk, account) => {
+  const withdraw = () => pay("trade", "Withdrawing, proving can take a while", `Withdrew ${wd} HYPE to ${short(dest.trim())}`, (sdk, account) => {
     const parsed = sdk.parseRecipient(ref.current.client!, { text: dest.trim() });
     if (parsed.kind !== "wallet") throw new Error("Enter a wallet address");
     return sdk.withdraw(account, { mint: sdk.elysiumMainnetContractAddresses.wrappedNative, amount: sdk.parseTokenAmount(wd.trim(), sdk.toUnsignedInteger8(18n)), destination: parsed.wallet }, { confirmPayment: review("Withdraw", short(dest.trim())) }) as never;
@@ -228,6 +230,8 @@ export function NimbusFunding() {
       {stage === "ready" ? (
         <div className="nf-pane">
           <div className="nf-bal"><span>Private balance</span><b>{bal ? bal.available : "…"} <small>HYPE</small></b>{bal && bal.pending !== "0" ? <em>+{bal.pending} arriving</em> : null}</div>
+          {next === "withdraw" ? <div className="nf-next"><b>Deposit done. Next:</b><ol><li>Add a new account in your wallet.</li><li>Wait a while.</li><li>Withdraw a different amount to it.</li></ol></div> : null}
+          {next === "trade" ? <div className="nf-next"><b>Funds sent. Next:</b><ol><li>Switch your wallet to the new account.</li><li>Trade from it.</li></ol><a className="nf-chip" href="/terminal/perps">Open Perps</a></div> : null}
           <div className="nf-tabs" role="tablist">
             <button role="tab" aria-selected={tab === "deposit"} className={tab === "deposit" ? "on" : ""} onClick={() => setTab("deposit")}>Deposit</button>
             <button role="tab" aria-selected={tab === "withdraw"} className={tab === "withdraw" ? "on" : ""} onClick={() => setTab("withdraw")}>Withdraw</button>

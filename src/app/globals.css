@@ -1361,3 +1361,6 @@ button.nx-token { cursor: pointer; } button.nx-token:hover { border-color: rgba(
 .pvx-foot { margin: 18px 4px 0; font-size: 12.5px; line-height: 1.5; color: rgba(248,250,252,.46); text-align: center; } .pvx-foot a { color: rgba(248,250,252,.7); }
 @media (max-width: 420px) { .nf { padding: 18px; border-radius: 20px; } .nf-bal b { font-size: 30px; } }
 @media (prefers-reduced-motion: reduce) { .nf-btn, .nf-dots i { transition: none; } }
+.nf-next { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border: 1px solid rgba(94,234,212,.28); border-radius: 16px; background: rgba(94,234,212,.07); font-size: 14.5px; }
+.nf-next ol { margin: 0; padding-left: 20px; line-height: 1.6; color: rgba(248,250,252,.82); }
+.nf-next .nf-chip { align-self: flex-start; display: inline-flex; align-items: center; text-decoration: none; }
