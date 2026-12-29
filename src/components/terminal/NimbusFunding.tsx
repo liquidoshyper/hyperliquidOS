@@ -231,7 +231,7 @@ export function NimbusFunding() {
         <div className="nf-pane">
           <div className="nf-bal"><span>Private balance</span><b>{bal ? bal.available : "…"} <small>HYPE</small></b>{bal && bal.pending !== "0" ? <em>+{bal.pending} arriving</em> : null}</div>
           {next === "withdraw" ? <div className="nf-next"><b>Deposit done. Next:</b><ol><li>Add a new account in your wallet.</li><li>Wait a while.</li><li>Withdraw a different amount to it.</li></ol></div> : null}
-          {next === "trade" ? <div className="nf-next"><b>Funds sent. Next:</b><ol><li>Switch your wallet to the new account.</li><li>Trade from it.</li></ol><a className="nf-chip" href="/terminal/perps">Open Perps</a></div> : null}
+          {next === "trade" ? <div className="nf-next"><b>Funds sent. Next:</b><ol><li>Switch your wallet to the new account.</li><li>Fund Perps from it.</li></ol><a className="nf-chip" href="/terminal/perps/fund">Fund Perps</a></div> : null}
           <div className="nf-tabs" role="tablist">
             <button role="tab" aria-selected={tab === "deposit"} className={tab === "deposit" ? "on" : ""} onClick={() => setTab("deposit")}>Deposit</button>
             <button role="tab" aria-selected={tab === "withdraw"} className={tab === "withdraw" ? "on" : ""} onClick={() => setTab("withdraw")}>Withdraw</button>

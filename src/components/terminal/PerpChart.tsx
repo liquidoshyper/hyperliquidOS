@@ -96,9 +96,8 @@ export function PerpChart({ coin, szDecimals }: { coin: string; szDecimals: numb
         {ma && <span className="pc-legend"><i style={{ background: MA_FAST }} />MA 20<i style={{ background: MA_SLOW }} />MA 50</span>}
       </div>
       <div className="pc-ohlc" aria-live="off">{k ? <><span>O <b>{f(k.open)}</b></span><span>H <b>{f(k.high)}</b></span><span>L <b>{f(k.low)}</b></span><span>C <b>{f(k.close)}</b></span><span>Vol <b>{k.volume.toLocaleString("en-US", { maximumFractionDigits: 4 })}</b></span></> : <span>&nbsp;</span>}</div>
-      <div className="pc-plot" ref={box} role="img" aria-label={`${coin} candlestick chart, ${interval} candles, Hyperliquid testnet`} />
-      {state !== "ok" && <p className="pc-state">{state === "loading" ? "Loading candles" : state === "empty" ? "No candles for this market yet." : "Hyperliquid testnet did not answer. Retrying."}</p>}
-      <p className="pc-hint">Drag to move, scroll or pinch to zoom. Take profit, stop loss and liquidation lines follow the order ticket.</p>
+      <div className="pc-plot" ref={box} role="img" aria-label={`${coin} candlestick chart, ${interval} candles, Hyperliquid`} />
+      {state !== "ok" && <p className="pc-state">{state === "loading" ? "Loading candles" : state === "empty" ? "No candles for this market yet." : "Hyperliquid did not answer. Retrying."}</p>}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { NimbusFunding } from "@/components/terminal/NimbusFunding";
+import { PerpsHero } from "@/components/perps/PerpsNav";
 import { PrivateFundingCalc } from "@/components/terminal/PrivateFundingCalc";
 
 export const metadata = { title: "Private trading account · HYLQ Terminal" };
@@ -7,7 +8,7 @@ const STEPS: { title: string; body: string; where: string }[] = [
   { title: "New account", where: "", body: "Add a fresh account in your wallet. Never send to it from your main one." },
   { title: "Deposit", where: "", body: "From your main account into the pool. This part is public." },
   { title: "Withdraw", where: "", body: "To the new account. A relayer sends it, so your main account does not appear." },
-  { title: "Trade", where: "", body: "Connect the new account on HYLQ Perps." },
+  { title: "Trade", where: "", body: "Bridge to Hyperliquid from the new account, then trade on HYLQ Perps." },
 ];
 
 const HIDDEN = [
@@ -29,8 +30,9 @@ const HABITS = [
 
 export default function PrivatePerpsPage() {
   return (
-    <div className="pvx">
-      <div className="pvx-top"><h1>Private trading account <span className="t-badge">Preview</span></h1><p>Trade perps from an account nobody can link to you.</p></div>
+    <div className="pz">
+      <PerpsHero active="private" title={<>Private account <span className="t-badge">Preview</span></>} line="Trade perps from an account nobody can link to you." />
+      <div className="pvx">
       <NimbusFunding />
 
       <details className="pvx-more">
@@ -57,6 +59,7 @@ export default function PrivatePerpsPage() {
       </details>
 
       <p className="pvx-foot">Powered by Nimbus, built by Umbra. HYPE only, pool capped at $250,000, addresses are screened. HYLQ holds no funds and no keys. <a href="https://docs.umbraprivacy.com/protocol" target="_blank" rel="noreferrer">Docs</a> · <a href="/terminal/perps">Back to Perps</a></p>
+      </div>
     </div>
   );
 }

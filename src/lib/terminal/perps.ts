@@ -1,10 +1,8 @@
-// Hyperliquid TESTNET perp markets for the Perps preview. The market list, order book and candles come from
-// Hyperliquid's public testnet info API; the per-market "read on Elysium" line comes from the EL1Read precompiles
-// on Elysium testnet (hypercore.ts). Nothing here sends an order.
+// Hyperliquid perp markets for the Perps pages: market list, order book and candles from Hyperliquid's public
+// mainnet info API. Orders are signed in the browser (src/lib/perps/hl.ts); nothing here sends one.
 import "server-only";
-import { perpQuote, type PerpQuote } from "./hypercore";
 
-const INFO = (process.env.HYPERLIQUID_TESTNET_INFO_URL ?? "https://api.hyperliquid-testnet.xyz/info").trim();
+const INFO = (process.env.HYPERLIQUID_INFO_URL ?? "https://api.hyperliquid.xyz/info").trim();
 
 async function info<T>(body: unknown): Promise<T | null> {
   try {
@@ -42,22 +40,16 @@ export async function listPerpMarkets(): Promise<PerpMarket[] | null> {
 export interface BookLevel { px: number; sz: number }
 export interface PerpDetail {
   market: PerpMarket; bids: BookLevel[]; asks: BookLevel[];
-  /** The same market read through the precompiles on Elysium testnet; null when that read did not answer. */
-  onChain: PerpQuote | null;
 }
 
 export async function getPerp(name: string): Promise<PerpDetail | null> {
   const all = await listPerpMarkets();
   const market = all?.find((m) => m.name.toLowerCase() === name.toLowerCase());
   if (!market) return null;
-  const [book, onChain] = await Promise.all([
-    info<{ levels: [{ px: string; sz: string }[], { px: string; sz: string }[]] }>({ type: "l2Book", coin: market.name, nSigFigs: 5 }),
-    perpQuote(market.index).catch(() => null),
-  ]);
+  const book = await info<{ levels: [{ px: string; sz: string }[], { px: string; sz: string }[]] }>({ type: "l2Book", coin: market.name, nSigFigs: 5 });
   const side = (l?: { px: string; sz: string }[]) => (l ?? []).slice(0, 10).map((x) => ({ px: Number(x.px), sz: Number(x.sz) }));
   return {
     market, bids: side(book?.levels?.[0]), asks: side(book?.levels?.[1]),
-    onChain,
   };
 }
 
@@ -71,11 +63,4 @@ export async function perpCandles(coin: string, interval: PerpInterval): Promise
   const d = await info<{ t: number; o: string; h: string; l: string; c: string; v: string }[]>({ type: "candleSnapshot", req: { coin, interval, startTime: end - PERP_INTERVALS[interval] * 300_000, endTime: end } });
   if (!Array.isArray(d)) return null;
   return d.map((k) => ({ time: Math.floor(k.t / 1000), open: Number(k.o), high: Number(k.h), low: Number(k.l), close: Number(k.c), volume: Number(k.v) })).filter((k) => k.close > 0);
-}
-
-/** Balance of an address on Hyperliquid testnet, in USDC. */
-export async function perpAccount(address: string): Promise<{ accountValue: number; withdrawable: number } | null> {
-  const d = await info<{ marginSummary?: { accountValue?: string }; withdrawable?: string }>({ type: "clearinghouseState", user: address });
-  if (!d || !d.marginSummary) return null;
-  return { accountValue: Number(d.marginSummary.accountValue ?? 0) || 0, withdrawable: Number(d.withdrawable ?? 0) || 0 };
 }

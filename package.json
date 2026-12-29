@@ -15,6 +15,7 @@
     "node": ">=20"
   },
   "dependencies": {
+    "@nktkas/hyperliquid": "0.33.3",
     "@umbra-privacy/nimbus-pqc-circuit-inputs-webassembly": "0.1.2",
     "@umbra-privacy/nimbus-pqc-enclave-cryptography-webassembly": "0.1.2",
     "@umbra-privacy/nimbus-pqc-evm-browser-client": "0.1.2",
