@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { AutoRefresh } from "@/components/terminal/AutoRefresh";
 import { OrderDryRun, PrecompileExplorer } from "@/components/terminal/PrecompileExplorer";
 import { Tile } from "@/components/terminal/parts";
@@ -38,6 +39,7 @@ export default async function LabPage() {
   return (
     <>
       <div className="t-headrow"><h1 className="t-h1">Precompiles lab <span className="t-badge v3">Testnet</span></h1><AutoRefresh seconds={20} /></div>
+      <p className="t-lead"><Link href="/terminal/lab/ideas">Five experiments built on these precompiles</Link></p>
       <p className="t-lead">Hyperliquid order book data read from Elysium testnet (chain {TESTNET_CHAIN_ID}) through the EL1Read precompiles. This page is an experiment: it is not part of the live Terminal, and testnet prices are not market prices.</p>
 
       <div className="t-tiles">
