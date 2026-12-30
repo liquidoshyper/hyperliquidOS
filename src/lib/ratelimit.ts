@@ -5,7 +5,10 @@ import { db } from "./db";
 
 export async function clientIp(): Promise<string> {
   const h = await headers();
-  return h.get("x-nf-client-connection-ip") || h.get("x-real-ip") || h.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  // Only a header the host itself writes can be believed: a visitor can send any other one and pick its value,
+  // which would give them a fresh limit on every request.
+  // Railway (production) always sets X-Real-IP, so the Netlify header is read only where Railway's is absent.
+  return h.get("x-real-ip") || h.get("x-nf-client-connection-ip") || "unknown";
 }
 
 /** Fixed-window limiter stored in Postgres. Returns true when the call is allowed. */
