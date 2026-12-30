@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import { EX } from "@/lib/terminal/precompiles";
 import { orderDryRun } from "@/lib/terminal/precompile-run";
+import { tooMany, underLimit } from "@/lib/limit";
 
 export const dynamic = "force-dynamic";
 
 /** Builds an EL1Write limit order from live reads and simulates it on the lane. Nothing is sent. */
 export async function GET(req: Request) {
+  if (!underLimit(req, "lab-order", 30)) return tooMany();
   const q = new URL(req.url).searchParams;
   const perp = Number(q.get("perp") ?? 3), usd = Number(q.get("usd") ?? 12), away = Number(q.get("away") ?? 10);
   if (!Number.isInteger(perp) || perp < 0 || perp > 100_000) return NextResponse.json({ ok: false, error: "perp must be a market index" }, { status: 400 });

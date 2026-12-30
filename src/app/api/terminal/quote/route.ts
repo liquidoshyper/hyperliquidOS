@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createPublicClient, decodeFunctionResult, http } from "viem";
 import { db } from "@/lib/db";
 import { quoteCall, quoteCallV3, quoterAbi, quoterV2Abi } from "@/lib/terminal/swap-tx";
+import { tooMany, underLimit } from "@/lib/limit";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,7 @@ const bad = (error: string, status = 400) => NextResponse.json({ ok: false, erro
  * Uniswap's own Quoter for that pool's version, so hook fees are included. Read-only: nothing here can move funds.
  */
 export async function GET(req: Request) {
+  if (!underLimit(req, "quote", 120)) return tooMany();
   const q = new URL(req.url).searchParams;
   const pool = (q.get("pool") ?? "").toLowerCase();
   const side = q.get("zeroForOne");
