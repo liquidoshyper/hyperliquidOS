@@ -37,7 +37,8 @@ const toolList = TOOLS.map((t) => ({
 const WINDOW_MS = 60_000, LIMIT = 120;
 const seen = new Map<string, { start: number; n: number }>();
 function allowed(req: Request): boolean {
-  const who = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
+  // X-Real-IP is written by the host; the first X-Forwarded-For entry is whatever the caller sent.
+  const who = req.headers.get("x-real-ip") || "unknown";
   const now = Date.now();
   if (seen.size > 5000) for (const [k, v] of seen) if (now - v.start > WINDOW_MS) seen.delete(k);
   const e = seen.get(who);
