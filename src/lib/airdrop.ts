@@ -1,6 +1,7 @@
 import "server-only";
 import { createHmac } from "node:crypto";
 import { db } from "./db";
+import { sessionSecret } from "./env";
 
 /** Registration closes at this moment. After it, the list is final and the claim step follows. */
 export const AIRDROP_DEADLINE = "2027-01-21T00:00:00Z";
@@ -12,7 +13,7 @@ export const airdropOpen = () => Date.now() < Date.parse(AIRDROP_DEADLINE);
  * that the account really chose this wallet. It is tied to both, so a code cannot be reused for another wallet.
  */
 export function xCode(memberId: number | string, address: string): string {
-  const mac = createHmac("sha256", process.env.SESSION_SECRET || "hylq-local").update(`airdrop:${memberId}:${address}`).digest("hex");
+  const mac = createHmac("sha256", sessionSecret()).update(`airdrop:${memberId}:${address}`).digest("hex");
   return `HYLQ-${mac.slice(0, 8).toUpperCase()}`;
 }
 

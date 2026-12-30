@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import { READS } from "@/lib/terminal/precompiles";
 import { runRead } from "@/lib/terminal/precompile-run";
+import { tooMany, underLimit } from "@/lib/limit";
 
 export const dynamic = "force-dynamic";
 
 /** One precompile read on Elysium testnet: ?id=markPx&a=3 (one `a` per input, in order). eth_call only. */
 export async function GET(req: Request) {
+  if (!underLimit(req, "lab-read", 240)) return tooMany();
   const q = new URL(req.url).searchParams;
   const id = q.get("id") ?? "";
   const spec = READS.find((r) => r.id === id);
