@@ -54,4 +54,20 @@ CREATE TABLE IF NOT EXISTS airdrop_wallets (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS airdrop_wallets_member_idx ON airdrop_wallets (member_id) WHERE status = 'registered';
 CREATE UNIQUE INDEX IF NOT EXISTS airdrop_wallets_address_idx ON airdrop_wallets (address) WHERE status = 'registered';
+
+-- Actions people complete through HYLQ itself (not everything on the chain). A row is written only
+-- after the server has read the transaction from the chain and seen that it was built by HYLQ.
+CREATE TABLE IF NOT EXISTS hylq_activity (
+  id         BIGSERIAL PRIMARY KEY,
+  kind       TEXT NOT NULL CHECK (kind IN ('swap', 'liquidity', 'vault', 'perps')),
+  tx_hash    TEXT NOT NULL UNIQUE,
+  wallet     TEXT NOT NULL,
+  pool_id    TEXT,
+  pair       TEXT,
+  usd        DOUBLE PRECISION NOT NULL DEFAULT 0,
+  fee_usd    DOUBLE PRECISION NOT NULL DEFAULT 0,
+  at         TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS hylq_activity_at_idx ON hylq_activity (at);
 `;

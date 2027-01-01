@@ -147,6 +147,8 @@ export function SwapPanel({ poolId, poolKey, base: baseIn, quote: quoteIn, proto
       try { h = await sendTx(plan.eth, plan.from, step.tx); } catch { throw new Error("The transaction was not sent."); }
       setMsg("Waiting for the transaction to be mined…");
       if (!(await mined(plan.eth, h))) throw new Error("The transaction failed or was not mined in time. Check your wallet.");
+      // The last step is the swap itself: tell the server so it can read it from the chain and count it.
+      if (done + 1 >= plan.steps.length) void fetch("/api/terminal/activity", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hash: h }), keepalive: true }).catch(() => {});
       setMsg(""); setHash(h); setDone(done + 1);
     } catch (e) { setMsg(e instanceof Error ? e.message : "Something went wrong."); }
     finally { setBusy(false); }
